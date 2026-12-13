@@ -1,8 +1,6 @@
 var debug = false;
 
-var world, walls = [], balls = [], canvasDebug = document.getElementById('canvasDebug');
-
-// Shotcurts Box2dWeb
+// Shortcuts Box2dWeb
 
 var b2Vec2 = Box2D.Common.Math.b2Vec2, 
 b2BodyDef = Box2D.Dynamics.b2BodyDef, 
@@ -12,40 +10,57 @@ b2World = Box2D.Dynamics.b2World,
 b2PolygonShape = Box2D.Collision.Shapes.b2PolygonShape, 
 b2CircleShape = Box2D.Collision.Shapes.b2CircleShape, 
 b2DebugDraw = Box2D.Dynamics.b2DebugDraw;
-world = new b2World(new b2Vec2(0, 20), true);
 
-
-
-
-// Touch positions
-var posX = null;
-var posY = null; 
-var posXf = null;
-var posYf = null;
-
-// Frames per Second
-const FPS = 60;
-
-// Define the canvas
-var context = document.getElementById("canvasDebug").getContext("2d");
+// Canvas
+var canvasDebug = document.getElementById('canvasDebug');
+var context = canvasDebug.getContext("2d");
 var debugDraw = new b2DebugDraw();
-//var fixture = new b2FixtureDef;
 
+// Physics steps per second, and the fixed time step
+const FPS = 60;
+const STEP = 1 / FPS;
 
-var BackgroundImage = null;
-var ballImage = null;
+// Pixels per Box2D unit (one tile)
+const SCALE = 30;
 
-var myTimer;
-var stars = 0;
+const MAX_BALLS = 3;
+
+// Launch speed per pixel of drag
+const VELOCITY_FACTOR = 0.1;
+
+// How long everything must stay still before the level counts as failed
+const STOPPED_STEPS_TO_FAIL = FPS / 2;
+
+// A body that stays within this distance (in tiles) is considered still
+const REST_DISTANCE = 0.1;
+
+// A body that touches something loses speed on every step when it is slow:
+// below BOUNCE_SPEED along the normal of the contact, below ROLL_SPEED in any direction
+const BOUNCE_SPEED = 4;
+const BOUNCE_FACTOR = 0.7;
+const ROLL_SPEED = 2;
+const ROLL_FACTOR = 0.985;
+
+// Height in CSS pixels of the bar above the canvas (matches #head in index.html)
+const HEAD_HEIGHT = 44;
+
+var world = null;
+var running = false;
 
 var LEVEL = 0;
-const MAX_BALLS = 3;
-var launchedBalls=-1;
+var stars = 0;
+var launchedBalls = 0;
+var stoppedSteps = 0;
 
+// Launch point of the current level, in tiles
 var ball={
 	CenterX:null,
 	CenterY:null
 }
+
+// Aim point while dragging, in canvas pixels
+var posXf = null;
+var posYf = null;
 
 
 // -1: Initial position of launching ball
@@ -53,6 +68,7 @@ var ball={
 // 1: wall
 // 2: block
 // 3: stars
+// 4: floor
 
 const Levels = new Array (
 		[
@@ -304,181 +320,290 @@ var gameObjects = new Array (
 //////////////////////
 //////////////////////
 //
-// INIT
+// IMAGES
 //
 //////////////////////
 //////////////////////
-var audioControl=document.getElementById("menuAudio");
-var audioStar=document.getElementById("starAudio");
-var audioTouch=document.getElementById("touchAudio");
 
-function initMenu() {
-	function eventListener(event, I) {
-		event.preventDefault();
-		document.getElementById("menu").parentNode.style.visibility='hidden'; 
-		audioControl.pause();
-		audioControl.muted=true;
-		//console.log(audioControl.paused);
-		runLevel(I);
-	}
-	var initMenuDiv=document.getElementById("menu");
-	initMenuDiv.parentNode.style.visibility="";
+var ballImage = new Image();
 
-	//console.log("HERE");
-	if (localStorage[0]){
-		//console.log("Already created");
-	} else {
-		localStorage[0]=0;
-	}
-	audioControl.muted=false;
-	audioControl.play();
-	audioControl.loop=true;
+// The static tiles are painted once per level on this canvas
+var backgroundCanvas = document.createElement('canvas');
+backgroundCanvas.width = canvasDebug.width;
+backgroundCanvas.height = canvasDebug.height;
+var backgroundContext = backgroundCanvas.getContext("2d");
 
-	//console.log(initMenuDiv.getElementsByTagName('ul').length);
-	if ((initMenuDiv.getElementsByTagName('ul')).length!=0) {
-		var myNode = document.getElementById("menu");
-			while (myNode.firstChild) {
-			    myNode.removeChild(myNode.firstChild);
-			}
-	}
-	if ((initMenuDiv.getElementsByTagName('ul')).length==0) {
-		var ul = document.createElement('ul');
-		for (var i=0;i<Levels.length;i++){
-			if ((i%3)==0) {
-				initMenuDiv.appendChild(ul);
-				var ul = document.createElement('ul');
-			}
-			var li = document.createElement('li');
-			var p=document.createElement('p');
-			p.innerHTML = i;
-			li.appendChild(p);
-			li.style.opacity="0.3";
-
-			if(localStorage[i] || (localStorage[i-1] && i<=Levels.length)) {
-				(function (i) {
-					li.addEventListener('touchend', function(event) { eventListener(event, i); }, false);
-				}(i));
-				(function (i) {
-					li.addEventListener('mouseup', function(event) { eventListener(event, i); }, false);
-				}(i));
-
-				for (var j=0; j<localStorage[i]; j++) {
-					var img = document.createElement('img');
-					img.src="images/star_result_small.png";
-					li.appendChild(img);
-				}
-				li.style.opacity="1.0";
-			}
-
-			ul.classList.add('mini_level');
-			ul.appendChild(li);
-		}
-		initMenuDiv.appendChild(ul);
-	}
-
+function imageReady(img) {
+	return img && img.complete && img.naturalWidth > 0;
 }
 
-function init() {
-	var initImage = new Image();
+function loadImages() {
+	function loaded() {
+		// A level may have been built before its images arrived
+		if (world)
+			createBackground();
+	}
 
-	function loadImages(sources, callback) {
-		var images = {};
-		var loadedImages = 0;
-		var numImages = 0;
+	for (var i = 0; i < gameObjects.length; i++) {
+		var img = new Image();
+		img.onload = loaded;
+		img.src = gameObjects[i].imgsrc;
+		gameObjects[i].imgObj = img;
+	}
+	ballImage.onload = loaded;
+	ballImage.src = "images/emotion.png";
+}
 
-		for(var src in sources) {
-			numImages++;
-		}
+function createBackground() {
+	var ctx = backgroundContext;
+	ctx.clearRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
+	ctx.fillStyle = '#aaFFaa';
+	ctx.fillRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
 
-		for(var src in sources) {
-			images[src] = new Image();
-			images[src].onload = function() {
-				if(++loadedImages >= numImages) {
-					callback(images);
-				}
-			};
-			images[src].src = sources[src];
-			gameObjects[src].imgObj = images[src];
-
-			//console.log(gameObjects[src].imgObj);
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (data && data.group == "background" && imageReady(data.imgObj)) {
+			var x = (data.bodysize[0] - data.bodysize[2]) * SCALE;
+			var y = (data.bodysize[1] - data.bodysize[3]) * SCALE;
+			ctx.drawImage(data.imgObj, x, y, data.imgsize, data.imgsize);
 		}
 	}
 
-	function createBackground() {
-		var node = world.GetBodyList();
-		context.fillStyle = '#aaFFaa';
-		context.fillRect(0, 0, 300, 16*30);
-		while(node) {
-			var b = node;
-			node = node.GetNext();
-			if(b.m_userData)
-				switch (b.m_userData.group) {
-					case "background":
-						context.save();
-						var x = b.m_userData.bodysize[0] * 30;
-						var y = b.m_userData.bodysize[1] * 30;
-						var w = b.m_userData.bodysize[2] * 30;
-						var h = b.m_userData.bodysize[3] * 30;
-						
-						var imgObj = new Image();
-						imgObj.src = b.m_userData.imgsrc;
-						context.drawImage(imgObj, (x - w), (y - h));
-						context.restore();
-					break;
-				}
-		}
+	// Mark where the ball is launched from
+	if (imageReady(ballImage) && ball.CenterX !== null) {
+		ctx.save();
+		ctx.globalAlpha = 0.4;
+		ctx.drawImage(ballImage, ball.CenterX * SCALE - 15, ball.CenterY * SCALE - 15, 30, 30);
+		ctx.restore();
+	}
+}
 
-		var i,j;
-		for( i = 0; i < Levels[LEVEL].length; i++) 
-			for( j = 0; j < Levels[LEVEL][i].length; j++) {
-				if (Levels[LEVEL][i][j]=='-1') {
-					ball.CenterX=j;
-					ball.CenterY=i;
-				}
+debugDraw.SetSprite(context);
+debugDraw.SetDrawScale(SCALE);
+debugDraw.SetFillAlpha(0.3);
+debugDraw.SetLineThickness(1.0);
+debugDraw.SetFlags(b2DebugDraw.e_shapeBit | b2DebugDraw.e_jointBit);
+
+
+//////////////////////
+//////////////////////
+//
+// AUDIO
+//
+//////////////////////
+//////////////////////
+
+var audioControl = document.getElementById("menuAudio");
+var audioStar = document.getElementById("starAudio");
+
+var musicWanted = false;
+var audioContext = null;
+var starBuffer = null;
+var starBufferRequested = false;
+
+function playMusic() {
+	musicWanted = true;
+	audioControl.loop = true;
+	try {
+		var p = audioControl.play();
+		// Browsers refuse to play until the first touch or click: we retry then
+		if (p && p.catch)
+			p.catch(function() {});
+	} catch (err) {}
+}
+
+function stopMusic() {
+	musicWanted = false;
+	audioControl.pause();
+}
+
+function loadStarBuffer() {
+	if (starBufferRequested)
+		return;
+	starBufferRequested = true;
+	var url = audioStar.canPlayType('audio/mpeg') ? "audio/star.mp3" : "audio/star.ogg";
+	try {
+		var request = new XMLHttpRequest();
+		request.open("GET", url, true);
+		request.responseType = "arraybuffer";
+		request.onload = function() {
+			if (!request.response)
+				return;
+			try {
+				audioContext.decodeAudioData(request.response, function(buffer) {
+					starBuffer = buffer;
+				}, function() {});
+			} catch (err) {}
+		};
+		request.send();
+	} catch (err) {}
+}
+
+// Sound can only start from a touch or a click, above all on iPhone.
+// Every one of them is used to switch the audio on.
+function unlockAudio() {
+	var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+	if (AudioContextClass) {
+		try {
+			if (!audioContext)
+				audioContext = new AudioContextClass();
+			if (audioContext.state != "running" && audioContext.resume) {
+				var p = audioContext.resume();
+				if (p && p.catch)
+					p.catch(function() {});
 			}
+			loadStarBuffer();
+		} catch (err) {}
+	}
+	if (musicWanted && audioControl.paused)
+		playMusic();
+}
 
-		context.save();
-		context.globalAlpha = 0.4;
-		context.drawImage(initImage,ball.CenterX*30-15, ball.CenterY*30-15);
-		context.restore();
-		
-		ballImage = new Image();
-		ballImage=initImage;
+document.addEventListener('touchend', unlockAudio, true);
+document.addEventListener('mousedown', unlockAudio, true);
+document.addEventListener('click', unlockAudio, true);
 
-		var image = new Image(); 
-		//var image = document.createElement('img');
-		
-		//image.crossOrigin = 'anonymous'; 
-		// image.onload = function(e) {
-			image.src = canvasDebug.toDataURL("image/png");
-			return image;
-		//}
+function playStarSound() {
+	if (audioContext && starBuffer && audioContext.state == "running") {
+		try {
+			var source = audioContext.createBufferSource();
+			source.buffer = starBuffer;
+			source.connect(audioContext.destination);
+			source.start(0);
+			return;
+		} catch (err) {}
+	}
+	try {
+		audioStar.currentTime = 0;
+		var p = audioStar.play();
+		if (p && p.catch)
+			p.catch(function() {});
+	} catch (err) {}
+}
+
+document.addEventListener('visibilitychange', function() {
+	if (document.hidden) {
+		audioControl.pause();
+	} else if (musicWanted) {
+		playMusic();
+	}
+});
+
+
+//////////////////////
+//////////////////////
+//
+// PROGRESS
+//
+//////////////////////
+//////////////////////
+
+// localStorage[level] holds the best result of a level: 1 to 3 stars
+
+function getScore(level) {
+	try {
+		var value = parseInt(localStorage.getItem(String(level)), 10);
+		if (isNaN(value))
+			return 0;
+		return Math.max(0, Math.min(MAX_BALLS, value));
+	} catch (err) {
+		return 0;
+	}
+}
+
+function setScore(level, value) {
+	try {
+		localStorage.setItem(String(level), String(value));
+	} catch (err) {}
+}
+
+function isUnlocked(level) {
+	return level == 0 || getScore(level) > 0 || getScore(level - 1) > 0;
+}
+
+
+//////////////////////
+//////////////////////
+//
+// PANELS AND MENU
+//
+//////////////////////
+//////////////////////
+
+function hidePanels() {
+	document.getElementById("main").style.display = 'none';
+	document.getElementById("menuPanel").style.visibility = 'hidden';
+	document.getElementById("passedLevel").style.visibility = 'hidden';
+	document.getElementById("passedLevel_info").classList.remove('info_move');
+	document.getElementById("failedLevel").style.display = 'none';
+	document.getElementById("final").style.display = 'none';
+}
+
+function initMenu() {
+	stopLoop();
+	cancelDrag();
+
+	var initMenuDiv = document.getElementById("menu");
+	while (initMenuDiv.firstChild) {
+		initMenuDiv.removeChild(initMenuDiv.firstChild);
 	}
 
-	initImage.src = "images/emotion.png";
-	console.log(imagesToLoad);
+	var ul = null;
+	for (var i = 0; i < Levels.length; i++) {
+		if ((i % 3) == 0) {
+			ul = document.createElement('ul');
+			ul.classList.add('mini_level');
+			initMenuDiv.appendChild(ul);
+		}
+		var li = document.createElement('li');
+		var p = document.createElement('p');
+		p.textContent = i;
+		li.appendChild(p);
 
-	var imagesToLoad = {}; //declare object
-	var i=0;
-	for(var loadTheseImages in gameObjects) {
-		//console.log(gameObjects[i]);
-		imagesToLoad[i]=gameObjects[i].imgsrc;
-		i++;
+		if (isUnlocked(i)) {
+			(function (i) {
+				li.addEventListener('click', function(event) {
+					event.preventDefault();
+					runLevel(i);
+				}, false);
+			}(i));
+
+			var score = getScore(i);
+			for (var j = 0; j < score; j++) {
+				var img = document.createElement('img');
+				img.src = "images/star_result_small.png";
+				li.appendChild(img);
+			}
+			li.classList.add('unlocked');
+		}
+		ul.appendChild(li);
 	}
 
-	loadImages(imagesToLoad, function() {
-		BackgroundImage = createBackground();
-	});
+	document.getElementById("menuPanel").style.visibility = '';
+	playMusic();
+}
 
+// Buttons of index.html
 
-	debugDraw.SetSprite(canvasDebug.getContext("2d"));
-	debugDraw.SetDrawScale(30);
-	debugDraw.SetFillAlpha(0.3);
-	debugDraw.SetLineThickness(1.0);
-	debugDraw.SetFlags(b2DebugDraw.e_shapeBit | b2DebugDraw.e_jointBit);
+function startGame() {
+	document.getElementById("main").style.display = 'none';
+}
 
-	if(debug)
-		world.SetDebugDraw(debugDraw);	
+function restartLevel() {
+	runLevel(LEVEL);
+}
+
+function nextLevel() {
+	if (LEVEL + 1 < Levels.length) {
+		runLevel(LEVEL + 1);
+	} else {
+		hidePanels();
+		document.getElementById("final").style.display = '';
+	}
+}
+
+function playAgain() {
+	runLevel(0);
 }
 
 
@@ -494,42 +619,44 @@ function createLevel(level) {
 
 	function clone(obj) {
 	    if (null == obj || "object" != typeof obj) return obj;
-	    var copy = obj.constructor();
+	    var copy = {};
 	    for (var attr in obj) {
 	        if (obj.hasOwnProperty(attr)) copy[attr] = obj[attr];
 	    }
 	    return copy;
-	}	
-	
-	var fixture = new b2FixtureDef;
+	}
+
+	// A new world for every level: nothing of the previous one is left behind
+	world = new b2World(new b2Vec2(0, 20), true);
+	if (debug)
+		world.SetDebugDraw(debugDraw);
+
 	for(var i = 0; i < level.length; i++) {
 		for(var j = 0; j < level[i].length; j++) {
-			if (level[i][j]>0) {
+			if (level[i][j] == -1) {
+				ball.CenterX = j;
+				ball.CenterY = i;
+			}
+			if (level[i][j] > 0) {
+				var gameObject = gameObjects[level[i][j]-1];
+
 				var wallDef = new b2BodyDef;
-				if (gameObjects[level[i][j]-1].dynamic)
+				if (gameObject.dynamic)
 					wallDef.type = b2Body.b2_dynamicBody;
 				else
 					wallDef.type = b2Body.b2_staticBody;
-				if (gameObjects[level[i][j]-1].shape=="PolygonShape")
-					fixture.shape = new b2PolygonShape;
-
-
 				wallDef.position.Set(j+.5, i+.5);
+
+				var fixture = new b2FixtureDef;
+				fixture.shape = new b2PolygonShape;
 				fixture.shape.SetAsBox(.5, .5);
-				
+				fixture.density = gameObject.density;
+				fixture.friction = gameObject.friction;
+				fixture.restitution = gameObject.restitution;
 
-				fixture.density = gameObjects[level[i][j]-1].density;
-				fixture.friction = gameObjects[level[i][j]-1].friction;
-				fixture.restitution = gameObjects[level[i][j]-1].restitution;
-					
-				
-
-				var a = new Array(j+.5, i+.5, .5, .5);
-				
-				var NewData = new clone(gameObjects[level[i][j]-1]);
-				NewData.bodysize = a.slice(0);
+				var NewData = clone(gameObject);
+				NewData.bodysize = new Array(j+.5, i+.5, .5, .5);
 				wallDef.userData = NewData;
-
 
 				var wall = world.CreateBody(wallDef);
 				wall.CreateFixture(fixture);
@@ -537,6 +664,48 @@ function createLevel(level) {
 		}
 	}
 }
+
+function runLevel(Next_Level) {
+	stopLoop();
+	cancelDrag();
+	hidePanels();
+	stopMusic();
+
+	LEVEL = Next_Level;
+	launchedBalls = 0;
+	stoppedSteps = 0;
+	document.getElementById("level").innerHTML = "Level: " + LEVEL;
+
+	createLevel(Levels[LEVEL]);
+	createBackground();
+	showBalls();
+
+	stars = countStars();
+	startLoop();
+	return true;
+}
+
+function countStars() {
+	var count = 0;
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (data && data.type == "star")
+			count++;
+	}
+	return count;
+}
+
+// The balls that are left to launch
+function showBalls() {
+	var ballDiv = document.getElementById("balls");
+	ballDiv.innerHTML = "";
+	for (var i = 0; i < MAX_BALLS - launchedBalls; i++) {
+		var im = new Image;
+		im.src = "images/emotion.png";
+		ballDiv.appendChild(im);
+	}
+}
+
 
 //////////////////////
 //////////////////////
@@ -546,327 +715,438 @@ function createLevel(level) {
 //////////////////////
 //////////////////////
 
-function loop() {
+var frameRequest = null;
+var lastFrameTime = null;
+var pendingTime = 0;
 
-		world.Step(1 / FPS, 10, 10);
-		// Avanzamos la escena
-		context.clearRect(0,0,canvasDebug.width, canvasDebug.height);
-		if(debug)
-			world.DrawDebugData();
-		else 
-		if (BackgroundImage)
-			context.drawImage(BackgroundImage, 0,0);
+var requestFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame ||
+	function(callback) { return setTimeout(function() { callback(Date.now()); }, 1000 / FPS); };
+var cancelFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
 
-		// Draw the guide
-		if(posXf != null) {
-			context.strokeStyle = "#333333";
-			context.lineWidth = 2;
-			context.lineCap = 'round';
-			context.beginPath();
-			posX=ball.CenterX;
-			posY=ball.CenterY;
-			context.moveTo(ball.CenterX*30, ball.CenterY*30); 
-			context.lineTo(posXf, posYf);
-			context.stroke();
+function startLoop() {
+	stopLoop();
+	running = true;
+	lastFrameTime = null;
+	pendingTime = 0;
+	frameRequest = requestFrame.call(window, loop);
+}
 
-		}
+function stopLoop() {
+	running = false;
+	if (frameRequest !== null)
+		cancelFrame.call(window, frameRequest);
+	frameRequest = null;
+}
 
-		world.ClearForces();
+// The screen sets the pace of the drawing, but the physics always advance
+// in steps of 1/FPS, so the game runs at the same speed on every device.
+function loop(time) {
+	frameRequest = requestFrame.call(window, loop);
 
-		var node = world.GetBodyList();
-		stars = 0;
+	if (lastFrameTime === null)
+		lastFrameTime = time;
+	var elapsed = (time - lastFrameTime) / 1000;
+	lastFrameTime = time;
 
-		movingObjects=0;
+	// Coming back from the background, or a very slow frame
+	if (elapsed < 0) elapsed = 0;
+	if (elapsed > 0.1) elapsed = 0.1;
+	// A 60Hz screen: exactly one step per frame
+	if (Math.abs(elapsed - STEP) < 0.003) elapsed = STEP;
 
-		while(node) {
-			var b = node;
-			node = node.GetNext();
-			
-			if(b.m_userData) {
+	pendingTime += elapsed;
+	while (running && pendingTime >= STEP - 0.0001) {
+		pendingTime -= STEP;
+		step();
+	}
+	if (running)
+		draw();
+}
 
-				switch (b.m_userData.type) {
-					case "star":
-						stars++;
-						break;
-					case "ball":
-						var edge = b.GetContactList();
-						while(edge) {
-							var other = edge.other;
-							if(b.m_userData.type == "ball" && other.m_userData.type == "star" && edge.contact.IsTouching()) {
-								world.DestroyBody(other);
-								audioStar.muted=false;
-								audioStar.play();
-							} else {
-								/*
-								audioTouch.muted=false;
-								audioTouch.play();
-								*/
-							}
-							edge = edge.next;
-						}
-						break;
-					case "block":
+function step() {
+	world.Step(STEP, 10, 10);
+	world.ClearForces();
 
-					break;
+	var collected = [];
+	var allStopped = true;
+	stars = 0;
+
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (!data)
+			continue;
+
+		if (data.type == "star" && !data.collected)
+			stars++;
+
+		if (data.type == "ball") {
+			for (var edge = b.GetContactList(); edge; edge = edge.next) {
+				var otherData = edge.other.GetUserData();
+				if (otherData && otherData.type == "star" && !otherData.collected && edge.contact.IsTouching()) {
+					otherData.collected = true;
+					collected.push(edge.other);
 				}
-				// if (b.m_userData.type=="star" || b.m_userData.type=="ball" || b.m_userData.type=="block") {
-					if (b.m_userData.group== "object" || b.m_userData.type=="ball") {
-						var position = b.GetPosition();
-
-						//var imgObj = new Image();
-						//imgObj.src = b.m_userData.imgsrc;
-
-						if (!debug) {
-							context.save();
-							context.translate(position.x * 30, position.y * 30);
-							context.rotate(b.GetAngle());
-							context.translate(-position.x * 30, -position.y * 30);
-							//context.drawImage(imgObj, position.x * 30 - 15, position.y * 30 - 15);
-							//console.log(imgObj);
-							switch (b.m_userData.type) {
-								case "star":
-									context.drawImage(gameObjects[2].imgObj, position.x * 30 - 15, position.y * 30 - 15);
-									break;
-								case "block":
-									context.drawImage(gameObjects[1].imgObj, position.x * 30 - 15, position.y * 30 - 15);
-									break;
-								case "ball":
-								//console.log(b.m_userData)
-									context.drawImage(ballImage, position.x * 30 - 15, position.y * 30 - 15);
-									break;
-							}
-							context.restore();
-						}
-					}
-
 			}
 		}
-		if (checkAllBodiesStopped() && stars >0 && launchedBalls==MAX_BALLS){
-			launchedBalls++;
-			window.dispatchEvent(new CustomEvent("processBalls", {"detail":{"BALLS":0}}));
+
+		// A body is moving when it gets away from the place where it was last seen.
+		// Its speed is no use here: a ball lying on a wall never stops trembling.
+		if (b.GetType() != b2Body.b2_staticBody) {
+			slowDown(b);
+
+			var position = b.GetPosition();
+			var dx = position.x - data.restX;
+			var dy = position.y - data.restY;
+			if (data.restX === undefined || dx * dx + dy * dy > REST_DISTANCE * REST_DISTANCE) {
+				data.restX = position.x;
+				data.restY = position.y;
+				allStopped = false;
+			}
 		}
+	}
 
+	// The stars are removed once the list of bodies has been read
+	for (var i = 0; i < collected.length; i++) {
+		world.DestroyBody(collected[i]);
+	}
+	if (collected.length > 0) {
+		stars = countStars();
+		playStarSound();
+	}
 
+	stoppedSteps = allStopped ? stoppedSteps + 1 : 0;
 
-		if (stars == 0 ) {
-			if (myTimer)
-				clearInterval(myTimer);
-
-			document.getElementById("passedLevel_info").classList.add('info_move');
-			
-			document.getElementById("passedLevel").style.visibility='';
-
-			localStorage[LEVEL]=MAX_BALLS - launchedBalls+1;
-			//console.log("Inserted Level "+ LEVEL + "stars="+localStorage[LEVEL]);
-			return true;
-		} else return false;
+	if (stars == 0) {
+		levelPassed();
+	} else if (launchedBalls >= MAX_BALLS && stoppedSteps >= STOPPED_STEPS_TO_FAIL) {
+		levelFailed();
+	}
 }
 
+// Two things Box2D does not do by itself, and without them a level may never end:
+// - a ball, a star or a block that lands on a bouncy wall keeps hopping a few
+//   pixels for ever, so slow bounces lose part of their speed along the normal
+//   of the contact;
+// - there is no rolling resistance, so a slow ball that rolls loses speed too.
+// Anything that moves fast is not touched.
+var worldManifold = new Box2D.Collision.b2WorldManifold();
 
-function runLevel(Next_Level) {
-	//console.log("RUNNING LEVEL: "+Next_Level);
-	launchedBalls=-1;
-	LEVEL = Next_Level;
-	window.dispatchEvent(new CustomEvent("starsFinished", {"detail":{"NEW_LEVEL":Next_Level}}));
-	return true;
+function slowDown(body) {
+	if (!body.IsAwake())
+		return;
+	var velocity = body.GetLinearVelocity();
+	var speed2 = velocity.LengthSquared();
+	if (speed2 > BOUNCE_SPEED * BOUNCE_SPEED || speed2 < 0.0001)
+		return;
+
+	var vx = velocity.x;
+	var vy = velocity.y;
+	var touching = false;
+	for (var edge = body.GetContactList(); edge; edge = edge.next) {
+		if (!edge.contact.IsTouching())
+			continue;
+		touching = true;
+		edge.contact.GetWorldManifold(worldManifold);
+		var normal = worldManifold.m_normal;
+		var along = vx * normal.x + vy * normal.y;
+		vx -= normal.x * along * (1 - BOUNCE_FACTOR);
+		vy -= normal.y * along * (1 - BOUNCE_FACTOR);
+	}
+	if (!touching)
+		return;
+
+	if (speed2 < ROLL_SPEED * ROLL_SPEED) {
+		vx *= ROLL_FACTOR;
+		vy *= ROLL_FACTOR;
+		body.SetAngularVelocity(body.GetAngularVelocity() * ROLL_FACTOR);
+	}
+	body.SetLinearVelocity(new b2Vec2(vx, vy));
 }
+
+function draw() {
+	context.clearRect(0, 0, canvasDebug.width, canvasDebug.height);
+	if (debug)
+		world.DrawDebugData();
+	else
+		context.drawImage(backgroundCanvas, 0, 0);
+
+	// Draw the guide
+	if (posXf !== null) {
+		context.strokeStyle = "#333333";
+		context.lineWidth = 2;
+		context.lineCap = 'round';
+		context.beginPath();
+		context.moveTo(ball.CenterX * SCALE, ball.CenterY * SCALE);
+		context.lineTo(posXf, posYf);
+		context.stroke();
+	}
+
+	if (debug)
+		return;
+
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (!data)
+			continue;
+		var img = null;
+		if (data.type == "ball")
+			img = ballImage;
+		else if (data.group == "object")
+			img = data.imgObj;
+		if (!imageReady(img))
+			continue;
+
+		var position = b.GetPosition();
+		context.save();
+		context.translate(position.x * SCALE, position.y * SCALE);
+		context.rotate(b.GetAngle());
+		context.drawImage(img, -15, -15, 30, 30);
+		context.restore();
+	}
+}
+
+function levelPassed() {
+	stopLoop();
+	cancelDrag();
+	draw();
+
+	// 3 stars with the first ball, 1 with the last one. The best result is kept.
+	var score = Math.max(1, Math.min(MAX_BALLS, MAX_BALLS - launchedBalls + 1));
+	if (score > getScore(LEVEL))
+		setScore(LEVEL, score);
+
+	document.getElementById("passedLevel").style.visibility = '';
+	document.getElementById("passedLevel_info").classList.add('info_move');
+}
+
+function levelFailed() {
+	stopLoop();
+	cancelDrag();
+	draw();
+	document.getElementById("failedLevel").style.display = '';
+}
+
 
 //////////////////////
 //////////////////////
 //
-// RUN
+// TOUCH AND MOUSE EVENTS
 //
 //////////////////////
 //////////////////////
 
+// Nothing is launched until the finger (or the mouse with its button down) moves
+var dragActive = false;
+var dragStarted = false;
+var dragTouchId = null;
 
-window.addEventListener("starsFinished", function(e) { run(e) });
-
-function run(e){
-	//initMenu();
-	document.getElementById("main").style.display='none';
-	NEW_LEVEL= e.detail.NEW_LEVEL;
-	document.getElementById("level").innerHTML="Level: "+NEW_LEVEL;
-	if (stars ==0) {
-		if (myTimer)
-			clearInterval(myTimer);
-		var node = world.GetBodyList();
-		while(node) {
-			var b = node;
-			node = node.GetNext();
-			world.DestroyBody(b);
-		}
-		init();
-		if (NEW_LEVEL < Levels.length) {
-			createLevel(Levels[NEW_LEVEL]);
-		}
-		else {
-			document.getElementById("final").style.display='';
-				
-			NEW_LEVEL=0; LEVEL=0;
-			document.getElementById("level").innerHTML="Level: "+NEW_LEVEL;
-			createLevel(Levels[NEW_LEVEL]);
-			
-
-		}
-		myTimer= setInterval(function() {loop();}, 1000 / FPS);
-	}
-	window.dispatchEvent(new CustomEvent("processBalls", {"detail":{"BALLS":MAX_BALLS}}));
-
-
+function canLaunch() {
+	return running && launchedBalls < MAX_BALLS;
 }
 
-
-
-function checkAllBodiesStopped() {
-	var isAllBodiesStationary = true;
-
-	var node = world.GetBodyList();
-	while(node) {
-		var b = node;
-		node = node.GetNext();
-		if (b.m_linearVelocity.LengthSquared() > 0.01) {
-			isAllBodiesStationary = false;
-			break;
-		}
-	}
-	return isAllBodiesStationary;
+// From a position of the page to the pixels of the canvas, whatever its size on screen
+function setAim(clientX, clientY) {
+	var rect = canvasDebug.getBoundingClientRect();
+	if (!rect.width || !rect.height)
+		return;
+	posXf = (clientX - rect.left) * canvasDebug.width / rect.width;
+	posYf = (clientY - rect.top) * canvasDebug.height / rect.height;
 }
 
+function cancelDrag() {
+	dragActive = false;
+	dragStarted = false;
+	dragTouchId = null;
+	posXf = null;
+	posYf = null;
+	window.removeEventListener('mousemove', mouseMove, false);
+	window.removeEventListener('mouseup', mouseUp, false);
+}
 
-window.addEventListener("processBalls", function(e) { processBalls(e) });
+function launchBall() {
+	var difX = posXf - ball.CenterX * SCALE;
+	var difY = posYf - ball.CenterY * SCALE;
 
-function processBalls(e) {
+	var ballDef = new b2BodyDef;
+	ballDef.type = b2Body.b2_dynamicBody;
+	ballDef.position.Set(ball.CenterX, ball.CenterY);
+	// Fast balls must not go through the blocks
+	ballDef.bullet = true;
+	ballDef.userData = {
+		imgsrc : 'images/emotion.png',
+		type : "ball"
+	};
 
+	var fixture = new b2FixtureDef;
+	fixture.density = 10;
+	fixture.friction = 0.5;
+	fixture.restitution = 0.3;
+	fixture.shape = new b2CircleShape(15 / SCALE);
 
-	var BALLS= e.detail.BALLS;
-	if (BALLS == MAX_BALLS) {
-		launchedBalls=-1;
-	}
-	//console.log("Balls from Event="+BALLS);
-	//console.log("Launched Balls="+launchedBalls);
+	var newBall = world.CreateBody(ballDef);
+	newBall.CreateFixture(fixture);
+	newBall.SetLinearVelocity(new b2Vec2(difX * VELOCITY_FACTOR, difY * VELOCITY_FACTOR));
 
-	//console.log("Launched Balls (INIT)= "+launchedBalls);
 	launchedBalls++;
-	//console.log(launchedBalls);
+	stoppedSteps = 0;
+	showBalls();
+}
 
+function endDrag() {
+	var launch = dragActive && dragStarted && posXf !== null && canLaunch();
+	if (launch)
+		launchBall();
+	cancelDrag();
+}
 
-
-	if (launchedBalls > MAX_BALLS) {
-		document.getElementById("failedLevel").style.display='';
-		launchedBalls=0;
-		clearInterval(myTimer);
-		var node = world.GetBodyList();
-		while(node) {
-		var b = node;
-			node = node.GetNext();
-			world.DestroyBody(b);
-		}
-		init();
-		createLevel(Levels[LEVEL]);
-		myTimer= setInterval(function() {loop();}, 1000 / FPS);	
-	} 
-
-	var ballDiv=document.getElementById("balls");
-	ballDiv.innerHTML="";
-	for (i=0; i<MAX_BALLS - launchedBalls; i++) {
-		var im = new Image;
-		im.src = "images/emotion.png";
-		ballDiv.appendChild(im);
+function findTouch(touches) {
+	for (var i = 0; i < touches.length; i++) {
+		if (touches[i].identifier === dragTouchId)
+			return touches[i];
 	}
-	//console.log("MAX-Launched=",MAX_BALLS - launchedBalls);	
+	return null;
 }
-//run({"detail":{"NEW_LEVEL":LEVEL}});
 
+function touchStart(e) {
+	e.preventDefault();
+	if (dragActive || !canLaunch())
+		return;
+	dragActive = true;
+	dragStarted = false;
+	dragTouchId = e.changedTouches[0].identifier;
+}
+
+function touchMove(e) {
+	e.preventDefault();
+	var touch = dragActive ? findTouch(e.changedTouches) : null;
+	if (!touch)
+		return;
+	dragStarted = true;
+	setAim(touch.clientX, touch.clientY);
+}
+
+function touchEnd(e) {
+	e.preventDefault();
+	var touch = dragActive ? findTouch(e.changedTouches) : null;
+	if (!touch)
+		return;
+	if (dragStarted)
+		setAim(touch.clientX, touch.clientY);
+	endDrag();
+}
+
+function touchCancel(e) {
+	if (dragActive && findTouch(e.changedTouches))
+		cancelDrag();
+}
+
+function mouseDown(e) {
+	e.preventDefault();
+	if (e.button !== 0 || dragActive || !canLaunch())
+		return;
+	dragActive = true;
+	dragStarted = false;
+	// The drag goes on, and can end, outside the canvas
+	window.addEventListener('mousemove', mouseMove, false);
+	window.addEventListener('mouseup', mouseUp, false);
+}
+
+function mouseMove(e) {
+	if (!dragActive || dragTouchId !== null)
+		return;
+	e.preventDefault();
+	dragStarted = true;
+	setAim(e.clientX, e.clientY);
+}
+
+function mouseUp(e) {
+	if (!dragActive || dragTouchId !== null)
+		return;
+	e.preventDefault();
+	if (dragStarted)
+		setAim(e.clientX, e.clientY);
+	endDrag();
+}
+
+var activeListener = { passive: false };
+
+canvasDebug.addEventListener('touchstart', touchStart, activeListener);
+canvasDebug.addEventListener('touchmove', touchMove, activeListener);
+canvasDebug.addEventListener('touchend', touchEnd, activeListener);
+canvasDebug.addEventListener('touchcancel', touchCancel, activeListener);
+
+canvasDebug.addEventListener('mousedown', mouseDown, false);
+
+// No pinch zoom, no scrolling of the page and no long-press menu on iPhone
+document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, activeListener);
+document.addEventListener('touchmove', function(e) {
+	if (!e.target.closest || !e.target.closest('#menu'))
+		e.preventDefault();
+}, activeListener);
+document.addEventListener('contextmenu', function(e) { e.preventDefault(); }, false);
+window.addEventListener('blur', cancelDrag, false);
 
 
 //////////////////////
 //////////////////////
 //
-// TOUCH EVENTS
+// LAYOUT
 //
 //////////////////////
 //////////////////////
-var dragStarted=false;
 
-function beginDrag(e) {
-	    e.preventDefault();
-	    //if (dragStarted)
-			// window.dispatchEvent(new CustomEvent("processBalls", {"detail":{"BALLS":0}}));
-}
-	
+// The game keeps its proportions and takes as much of the screen as it can
+function fitStage() {
+	var stage = document.getElementById("stage");
+	var viewWidth = window.innerWidth;
+	var viewHeight = window.innerHeight;
+	var scale = Math.min(viewWidth / canvasDebug.width, (viewHeight - HEAD_HEIGHT) / canvasDebug.height);
+	if (!(scale > 0))
+		return;
+	var width = Math.floor(canvasDebug.width * scale);
+	var height = Math.floor(canvasDebug.height * scale);
 
-function dragging(e) {
-	    e.preventDefault();
-	    dragStarted = true;
-		if (e.changedTouches) {
-			posXf = e.changedTouches[0].pageX - this.offsetLeft;
-			posYf = e.changedTouches[0].pageY - this.offsetTop;
-		} else {
-			posXf = e.pageX;
-			posYf = e.pageY;
-		}
-}
-function endDrag(e){
-	    e.preventDefault();
-	    if (dragStarted){
-		    dragStarted = false;
-			if (e.changedTouches) {
-				posXf = e.changedTouches[0].pageX - this.offsetLeft;
-				posYf = e.changedTouches[0].pageY - this.offsetTop;
-			} else {
-				posXf = e.pageX;
-				posYf = e.pageY;
-			}
-
-			var difX = posXf - posX*30-15;
-			var difY = posYf - posY*30-15;
-			var ballDef = new b2BodyDef;
-			ballDef.type = b2Body.b2_dynamicBody;
-			ballDef.position.Set(posX, posY);
-
-			var data = {
-				imgsrc : 'images/emotion.png',
-				//imgsize: imgsize,
-				//bodysize: scale,
-				type : "ball"
-			}
-			ballDef.userData = data;
-
-			var fixture = new b2FixtureDef;
-			fixture.density = 10;
-			fixture.friction = 0.5;
-			fixture.restitution = 0.3;
-			fixture.shape = new b2CircleShape(15 / 30);
-
-			var ball = world.CreateBody(ballDef)
-			ball.CreateFixture(fixture);
-
-			var velocityFactor = .1;
-
-			ball.SetLinearVelocity(new b2Vec2(difX * velocityFactor, difY * velocityFactor))
-
-			posXf = null;
-			posYf = null;
-			window.dispatchEvent(new CustomEvent("processBalls", {"detail":{"BALLS":0}}));
-
-	    }
+	stage.style.width = width + "px";
+	stage.style.height = (height + HEAD_HEIGHT) + "px";
+	stage.style.left = Math.round((viewWidth - width) / 2) + "px";
+	stage.style.top = Math.round((viewHeight - height - HEAD_HEIGHT) / 2) + "px";
 }
 
-canvasDebug.addEventListener('touchstart', beginDrag, false);
-canvasDebug.addEventListener('touchmove', dragging, false);
-canvasDebug.addEventListener('touchend', endDrag, false);
+window.addEventListener('resize', fitStage, false);
+window.addEventListener('orientationchange', function() {
+	fitStage();
+	// iPhone reports the new size a moment after it rotates
+	setTimeout(fitStage, 300);
+}, false);
 
-canvasDebug.addEventListener('mousedown', beginDrag, false);
-canvasDebug.addEventListener('mousemove', dragging, false);
-canvasDebug.addEventListener('mouseup', endDrag, false);
 
-/*
+//////////////////////
+//////////////////////
+//
+// START
+//
+//////////////////////
+//////////////////////
 
-// FPS counter
-var lastFrame = window.mozPaintCount;
-setInterval(function() {
-	document.getElementById("FPS").innerHTML = window.mozPaintCount - lastFrame;
-	lastFrame = window.mozPaintCount;
-}, 1000);
-*/
+fitStage();
+loadImages();
+
+
+//////////////////////
+//////////////////////
+//
+// OFFLINE
+//
+//////////////////////
+//////////////////////
+
+// sw.js keeps a copy of the game on the device so it can be played without
+// connection. Browsers only allow it over https. It is left out on localhost,
+// where it would get in the way of seeing changes (add "?sw" to the address
+// to try it there).
+var isLocal = location.hostname == 'localhost' || location.hostname == '127.0.0.1';
+if ('serviceWorker' in navigator && (!isLocal || /[?&]sw\b/.test(location.search))) {
+	window.addEventListener('load', function() {
+		navigator.serviceWorker.register('sw.js').catch(function() {});
+	});
+}

@@ -4,8 +4,11 @@
 	<title>Bouncer</title>
 <script src="scripts/Box2dWeb-2.1.a.3.min.js"></script>
 <link rel="apple-touch-icon" href="images/icons/iPhoneIcon.png"/>
+<link rel="icon" type="image/png" href="images/icons/Icon.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name = "viewport" content = "initial-scale = 1.0, user-scalable = no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
 <style type="text/css">
 	@font-face {
 		font-family: WebSymbol;
@@ -13,11 +16,11 @@
 	}	
 	@font-face {
 		font-family: FunnyFont;
-		src: url("fonts/funny-font.woff") format("opentype");
+		src: url("fonts/funny-font.woff") format("woff");
 	}
 	@font-face {
 		font-family: DellaRespira;
-		src: url("fonts/Della-Respira.woff") format("opentype");
+		src: url("fonts/Della-Respira.woff") format("woff");
 	}
 
 	.sym {
@@ -27,7 +30,12 @@
 	}	
 
 	.button {
-		background: -moz-linear-gradient(center top , #9DCE2C 5%, #8CB82B 100%) repeat scroll 0 0 #9DCE2C;
+		background: #9DCE2C;
+		background: linear-gradient(to bottom, #9DCE2C 5%, #8CB82B 100%);
+		-webkit-appearance: none;
+		appearance: none;
+		padding: 0;
+		cursor: pointer;
 		border: 1px solid #83C41A;
 		border-radius: 37px 0;
 		box-shadow: 0 1px 0 0 #C1ED9C inset;
@@ -45,6 +53,13 @@
 		text-shadow: 2px 2px 0 #689324;
 		width: 80px;
 	}
+	/* Buttons whose label is an icon of the symbol font */
+	.button.sym {
+		font-family: "WebSymbol";
+		font-weight: normal;
+		font-size: 26px;
+		text-shadow: 1px 1px 0 #689324;
+	}
 	.button:active {
 		position: relative;
 		top: 1px;
@@ -54,31 +69,35 @@
 		border: 0;
 	}
 	#canvasDebug{
-		width: 90%;
-		height: 90%;
-		position:absolute;
-		top:8%;
-		left:7%;
-		border-radius:1px;
+		display: block;
+		position: absolute;
+		top: 44px;
+		left: 0;
+		width: 100%;
+		height: calc(100% - 44px);
+		border-radius: 1px;
+		touch-action: none;
 	}
 	#level{
-		width: 20%;
-		height: 10%;
-		position:absolute;
-		top:0.1em;
-		left:1em;
+		position: absolute;
+		top: 0;
+		left: 0;
 		font-family: DellaRespira;
 		font-size: 1.1em;
 	}
 	#balls {
-		height:10%;
 		position: absolute;
-		top:0.3em;
-		left: 0.2em;
+		top: 0;
+		left: 4px;
+		height: 44px;
+		line-height: 44px;
+		white-space: nowrap;
 	}
 	#balls img {
-    	height: 1.5em;
-    }
+		height: 26px;
+		margin-right: 4px;
+		vertical-align: middle;
+	}
 	.info {
 	    background: none repeat scroll 0 0 #FFCC00;
 	    border-radius: 9px;
@@ -115,6 +134,8 @@
 	#menu.info {
 	    height: 80%;
 	    top: 10%;
+	    overflow-y: auto;
+	    -webkit-overflow-scrolling: touch;
 	}
 	.mini_level {
 	    /* background-color: #008000; */
@@ -135,6 +156,11 @@
 	    width: 27%;
 	    border-radius: 15px 0px;
 	    border-color: #005F00;
+	    opacity: 0.3;
+	}
+	.mini_level li.unlocked {
+	    opacity: 1;
+	    cursor: pointer;
 	}
 	.mini_level li img {
 		width: 25%;
@@ -160,100 +186,110 @@
 	    color: #FFCC00;
 	    font-family: WebSymbol;
 	    font-weight: normal;
-	    height: 2em;
-	    line-height: 1.8em;
+	    height: 44px;
+	    line-height: 44px;
 	    text-shadow: 1px 0px #AAAAAA;
-	    width: 2em;
-	    font-size: 1.6em;
+	    width: 44px;
+	    font-size: 30px;
+	    vertical-align: top;
 	}
 	#controls {
-	    left: 61%;
 	    position: absolute;
-	    top: -0.4em;
+	    top: 0;
+	    right: 0;
+	    height: 44px;
+	    white-space: nowrap;
+	}
+
+	html, body {
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+	}
+	/* Fixed body: the page cannot scroll or bounce on iPhone */
+	body {
+		position: fixed;
+		top: 0;
+		left: 0;
+		background: #f4f4f4;
+		touch-action: manipulation;
+		overscroll-behavior: none;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+		-webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+		-webkit-text-size-adjust: 100%;
+	}
+	/* Sized and centred by fitStage() in game.js */
+	#stage {
+		position: absolute;
+	}
+	#head {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 44px;
 	}
 </style>
 </head>
-<body style='background: #f4f4f4;margin:0px' onload="window.scroll(0,1);initMenu()">
-<!--
-<div id="FPS" style="top:0; left:0; width:100px; height:30px; "></div>
--->
-<div id="Resources" style="visibility:hidden">
-	<img src="images/1.png" />
-	<img src="images/2.png" />
-	<img src="images/3.1_30x30.png" />
-	<img src="images/block.png" />
-	<img src="images/emotion.png"/>
-	<img src="images/star_result_small.png" />
+<body onload="initMenu()">
+
+<div id="stage">
+	<div id="head">
+		<div id="level" style="visibility:hidden"></div>
+		<div id="balls"></div>
+		<div id="controls">
+			<button type="button" class="button sym" onclick="restartLevel()">*</button><button type="button" class="button sym" onclick="initMenu()">p</button>
+		</div>
+	</div>
+	<canvas id="canvasDebug" width="300" height="480"></canvas>
 </div>
 
-<div id="head">
-        <div id="controls">
-		<button class="button sym" onclick='if (myTimer)
-				clearInterval(myTimer); stars=0; runLevel(LEVEL);'> *
-		</button> 
-				<button class="button sym" onclick='if (myTimer)
-				clearInterval(myTimer); stars=0; initMenu();'> p
-		</button> 
+<div id="menuPanel" class="panel">
+	<div id="menu" class="info">
 	</div>
-	<div id="level" style="visibility:hidden"></div>
-	<div id="balls"> </div>
-</div>
-<canvas id="canvasDebug" width='320' height='480' ></canvas>
-
-
-
-<div class="panel" >
-	<div id="menu" class="info"> 
-	</div>
-	<audio id="menuAudio">
+	<audio id="menuAudio" preload="auto">
 	  <source src="audio/menu_music.ogg" type="audio/ogg">
-	  <source src="audio/menu_music.mp3" type="audio/mp3">
-	</audio> 
-	<audio id="starAudio">
+	  <source src="audio/menu_music.mp3" type="audio/mpeg">
+	</audio>
+	<audio id="starAudio" preload="auto">
 	  <source src="audio/star.ogg" type="audio/ogg">
-	  <source src="audio/star.mp3" type="audio/mp3">
-	</audio> 
-	<audio id="touchAudio">
-	  <source src="audio/ouch.mp3" type="audio/mp3">
-	</audio> 
+	  <source src="audio/star.mp3" type="audio/mpeg">
+	</audio>
 </div>
 
-<div id="main" class="panel" >
-	<div  class="info"> 
+<div id="main" class="panel">
+	<div class="info">
 		<p> Drag the ball and get all the stars </p>
-		<button class="button" onclick='document.getElementById("main").style.visibility="hidden"';> PLAY</button> 
-		</p>				
+		<button type="button" class="button" onclick="startGame()"> PLAY</button>
 	</div>
 </div>
-
-
 
 <div id="passedLevel" class="panel" style="visibility:hidden">
-	<div id="passedLevel_info" class="info"> 
-		<p> Well done! </p>	
-		<button class="button sym"  onclick='document.getElementById("passedLevel").style.visibility="hidden"; document.getElementById("passedLevel_info").classList.remove("info_move"); runLevel(LEVEL)'><span class="sym">*</span></button> 
-		<button class="button" onclick='document.getElementById("passedLevel").style.visibility="hidden"; document.getElementById("passedLevel_info").classList.remove("info_move"); runLevel(LEVEL+1)'> <span class="sym">j</span></button> </button> 
-
+	<div id="passedLevel_info" class="info">
+		<p> Well done! </p>
+		<button type="button" class="button sym" onclick="restartLevel()">*</button>
+		<button type="button" class="button sym" onclick="nextLevel()">j</button>
 	</div>
 </div>
 
 <div id="failedLevel" class="panel" style="display:none">
-	<div class="info"> 
-		<p> You failed. Sucker... </p>	
-		<button class="button sym"  onclick='document.getElementById("failedLevel").style.display="none";'><span class="sym">J</span></button> 
+	<div class="info">
+		<p> You failed. Sucker... </p>
+		<button type="button" class="button sym" onclick="restartLevel()">J</button>
 	</div>
 </div>
 
 <div id="final" class="panel" style="display:none">
-	<div class="info"> 
-		<p> You finished the game: want to play again? </p>	
-		<button class="button" onclick='document.getElementById("final").style.display="none"'> PLAY</button> 
+	<div class="info">
+		<p> You finished the game: want to play again? </p>
+		<button type="button" class="button" onclick="playAgain()"> PLAY</button>
 	</div>
 </div>
 
 <script src="scripts/game.js"></script>
-<!--
-<script type="text/javascript">run({"detail":{'NEW_LEVEL':0}});</script>
--->
 </body>
 </html>

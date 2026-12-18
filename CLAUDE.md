@@ -68,6 +68,10 @@ Static tiles (`group: "background"`) are not redrawn per frame: `createBackgroun
 
 The ball is "Gota", a drop of jelly drawn by `drawGota()` with canvas paths (no image, no sprite sheet). For Box2D it is still a circle of half a tile that rolls; the drawing does not rotate with the body, it deforms: it stretches along its velocity when it flies, squashes on a bounce, leans a little when it rolls, blinks, and smiles for `HAPPY_STEPS` after collecting a star. `animateBall()` runs once per physics step for every ball and keeps that state in the body's user data (a bounce is a change of velocity above `BOUNCE_HIT` that gravity does not explain); `drawBall()` picks the face. The same function draws the ball waiting on the pad, the ball being pulled back, and the balls-left counter in the bar (`showBalls()`, small canvases).
 
+### The blocks
+
+The blocks are also drawn by code (`drawBlock()`), as a copy of the old `images/2.png`, so their faces can move. Unlike the character they rotate with their body. Moods, in order of priority: "ouch" (eyes shut, clenched teeth, for `OUCH_STEPS` after a hit, plus a jelly wobble), "dizzy" (spinning fast), "scared" (moving: big eyes and a scream) and "idle" (the original grin, breathing, blinking, eyes wandering). When a ball is moving, every block follows it with its eyes (`fastestBall()`). `animateBlock()` keeps the state per physics step, like `animateBall()`; `faceOffset` in the user data keeps the blocks out of sync with each other. Stars, walls and floors are still images.
+
 ### Audio
 
 Browsers, iPhone in particular, only allow sound to start from a touch or click. `unlockAudio()` runs on every one of them: it resumes the Web Audio context used for the star sound and starts the menu music if it is wanted (`musicWanted`). The music plays only while the menu is shown.
@@ -81,5 +85,5 @@ The speaker button (`.soundButton`, an inline SVG that appears twice in `index.h
 ## Leftovers to be aware of
 
 - `scripts/game copy.js` is an older copy of the game script and is not loaded by anything; edit `scripts/game.js`.
-- `images/emotion.png` was the ball before the character was drawn by code; it is still in the offline lists but the game does not draw it.
+- `images/emotion.png` and `images/2.png` were the ball and the block before they were drawn by code; they are still loaded or listed for offline use but the game does not draw them.
 - `new_menu_music.mp3` (repo root) is an empty file; `css/animate.css` and `audio/ouch.mp3` are not used by the page.

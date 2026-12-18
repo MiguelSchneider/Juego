@@ -901,6 +901,8 @@ function createLevel(level) {
 
 				var NewData = clone(gameObject);
 				NewData.bodysize = new Array(j+.5, i+.5, .5, .5);
+				// So that the blocks do not all blink and look around at once
+				NewData.faceOffset = (i * 31 + j * 17) * 137;
 				wallDef.userData = NewData;
 
 				var wall = world.CreateBody(wallDef);
@@ -1040,6 +1042,8 @@ function step() {
 			}
 			animateBall(b, data);
 		}
+		if (data.type == "block")
+			animateBlock(b, data);
 
 		// A body is moving when it gets away from the place where it was last seen.
 		// Its speed is no use here: a ball lying on a wall never stops trembling.
@@ -1127,6 +1131,7 @@ function draw() {
 	if (debug)
 		return;
 
+	var watched = fastestBall();
 	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
 		var data = b.GetUserData();
 		if (!data)
@@ -1134,6 +1139,10 @@ function draw() {
 		var position = b.GetPosition();
 		if (data.type == "ball") {
 			drawBall(b, data);
+			continue;
+		}
+		if (data.type == "block") {
+			drawBlock(b, data, watched);
 			continue;
 		}
 		var img = data.group == "object" ? data.imgObj : null;
@@ -1316,6 +1325,221 @@ function drawGota(ctx, x, y, look) {
 	} else {
 		ctx.arc(mx, my - 3, 5, Math.PI * 0.2, Math.PI * 0.8);
 		ctx.stroke();
+	}
+	ctx.restore();
+}
+
+//////////////////////
+//////////////////////
+//
+// THE BLOCKS
+//
+//////////////////////
+//////////////////////
+
+// The blocks are drawn with canvas paths too (they used to be images/2.png),
+// so their faces can move: they blink and look around, follow the ball with
+// their eyes, scream when they fall, wince when something hits them and get
+// dizzy when they spin.
+
+// How long a block winces after a hit, in physics steps
+const OUCH_STEPS = 35;
+
+// Called once per physics step for every block, like animateBall()
+function animateBlock(body, data) {
+	var velocity = body.GetLinearVelocity();
+	if (data.vx !== undefined) {
+		var ix = velocity.x - data.vx;
+		var iy = velocity.y - data.vy - GRAVITY * STEP;
+		var hit = Math.sqrt(ix * ix + iy * iy);
+		if (hit > BOUNCE_HIT) {
+			data.ouch = OUCH_STEPS;
+			data.wobble = Math.min(1, hit / 12);
+		}
+	}
+	data.vx = velocity.x;
+	data.vy = velocity.y;
+	data.wobble = (data.wobble || 0) * 0.92;
+	if (data.ouch > 0)
+		data.ouch--;
+}
+
+// The ball the blocks look at: the fastest one that is moving, or null
+function fastestBall() {
+	var best = null;
+	var bestSpeed = 0.5;
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (data && data.type == "ball") {
+			var speed = b.GetLinearVelocity().Length();
+			if (speed > bestSpeed) {
+				bestSpeed = speed;
+				best = b.GetPosition();
+			}
+		}
+	}
+	return best;
+}
+
+function roundedRect(ctx, x, y, width, height, radius) {
+	ctx.beginPath();
+	ctx.moveTo(x + radius, y);
+	ctx.arcTo(x + width, y, x + width, y + height, radius);
+	ctx.arcTo(x + width, y + height, x, y + height, radius);
+	ctx.arcTo(x, y + height, x, y, radius);
+	ctx.arcTo(x, y, x + width, y, radius);
+	ctx.closePath();
+}
+
+function drawBlock(body, data, watched) {
+	var position = body.GetPosition();
+	var angle = body.GetAngle();
+	var velocity = body.GetLinearVelocity();
+	var now = Date.now() + (data.faceOffset || 0);
+
+	var mood = "idle";
+	if (data.ouch > 0)
+		mood = "ouch";
+	else if (Math.abs(body.GetAngularVelocity()) > 4)
+		mood = "dizzy";
+	else if (velocity.Length() > 2)
+		mood = "scared";
+
+	// Where the eyes look, in the block's own frame (it may be tilted)
+	var gazeX = Math.sin(now / 1700);
+	var gazeY = 0.4 * Math.sin(now / 2300);
+	if (mood == "dizzy") {
+		gazeX = Math.cos(now / 70);
+		gazeY = Math.sin(now / 70);
+	} else if (watched) {
+		var dx = watched.x - position.x;
+		var dy = watched.y - position.y;
+		var distance = Math.sqrt(dx * dx + dy * dy) || 1;
+		gazeX = (dx * Math.cos(angle) + dy * Math.sin(angle)) / distance;
+		gazeY = (-dx * Math.sin(angle) + dy * Math.cos(angle)) / distance;
+	}
+	var blink = mood == "idle" && now % 3400 < 140;
+
+	var ctx = context;
+	ctx.save();
+	ctx.translate(position.x * SCALE, position.y * SCALE);
+	ctx.rotate(angle);
+	// It shakes like jelly after a hit
+	if (data.wobble > 0.02) {
+		var shake = 0.13 * data.wobble * Math.sin(now / 38);
+		ctx.scale(1 + shake, 1 - shake);
+	}
+
+	// Body
+	var fill = ctx.createLinearGradient(0, -15, 0, 15);
+	fill.addColorStop(0, "#FFC02E");
+	fill.addColorStop(1, "#F08A00");
+	roundedRect(ctx, -14.4, -14.4, 28.8, 28.8, 4.5);
+	ctx.fillStyle = fill;
+	ctx.fill();
+	ctx.lineWidth = 1.2;
+	ctx.strokeStyle = "#B85F00";
+	ctx.stroke();
+	// Light along the top, a few freckles
+	roundedRect(ctx, -11.5, -12.6, 23, 3.6, 1.8);
+	ctx.fillStyle = "rgba(255, 240, 170, 0.6)";
+	ctx.fill();
+	ctx.fillStyle = "rgba(190, 90, 0, 0.45)";
+	var freckles = [-11, 1, -9.5, 8, -11.5, 11, 11, 2, 10, 11.5, -4, 12.5];
+	for (var i = 0; i < freckles.length; i += 2) {
+		ctx.beginPath();
+		ctx.arc(freckles[i], freckles[i + 1], 0.8, 0, Math.PI * 2);
+		ctx.fill();
+	}
+
+	// Eyes
+	ctx.lineCap = 'round';
+	ctx.lineJoin = 'round';
+	for (var side = -1; side <= 1; side += 2) {
+		var ex = side * 5.6;
+		var ey = -3.6;
+		if (mood == "ouch") {
+			// Shut tight: > <
+			ctx.beginPath();
+			ctx.moveTo(ex - side * 3, ey - 2.8);
+			ctx.lineTo(ex + side * 1.8, ey);
+			ctx.lineTo(ex - side * 3, ey + 2.8);
+			ctx.lineWidth = 1.8;
+			ctx.strokeStyle = "#3A1A00";
+			ctx.stroke();
+			continue;
+		}
+		if (blink) {
+			ctx.beginPath();
+			ctx.moveTo(ex - 3.6, ey);
+			ctx.lineTo(ex + 3.6, ey);
+			ctx.lineWidth = 1.8;
+			ctx.strokeStyle = "#3A1A00";
+			ctx.stroke();
+			continue;
+		}
+		var eye = mood == "scared" ? 5.2 : 4.6;
+		var pupil = mood == "scared" ? 1.5 : 2.2;
+		ctx.beginPath();
+		ctx.arc(ex, ey, eye, 0, Math.PI * 2);
+		ctx.fillStyle = "#FFFFFF";
+		ctx.fill();
+		ctx.lineWidth = 0.9;
+		ctx.strokeStyle = "#8A4A00";
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.arc(ex + gazeX * (eye - pupil - 0.9), ey + gazeY * (eye - pupil - 0.9), pupil, 0, Math.PI * 2);
+		ctx.fillStyle = "#1A0E00";
+		ctx.fill();
+	}
+
+	// Mouth
+	ctx.lineWidth = 1.1;
+	ctx.strokeStyle = "#7A0C10";
+	if (mood == "scared") {
+		// A scream
+		ctx.beginPath();
+		ctx.ellipse(0, 7.6, 4.6, 4.8, 0, 0, Math.PI * 2);
+		ctx.fillStyle = "#9E1015";
+		ctx.fill();
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.ellipse(0, 10, 2.6, 1.8, 0, 0, Math.PI * 2);
+		ctx.fillStyle = "#E8555A";
+		ctx.fill();
+	} else if (mood == "ouch") {
+		// Clenched teeth
+		roundedRect(ctx, -7, 4.6, 14, 5.4, 1.6);
+		ctx.fillStyle = "#FFFFFF";
+		ctx.fill();
+		ctx.stroke();
+		ctx.beginPath();
+		for (var t = -3.5; t <= 3.5; t += 3.5) {
+			ctx.moveTo(t, 4.6);
+			ctx.lineTo(t, 10);
+		}
+		ctx.moveTo(-7, 7.3);
+		ctx.lineTo(7, 7.3);
+		ctx.lineWidth = 0.8;
+		ctx.stroke();
+	} else if (mood == "dizzy") {
+		// A wavy line
+		ctx.beginPath();
+		ctx.moveTo(-6, 8);
+		ctx.quadraticCurveTo(-3, 5, 0, 8);
+		ctx.quadraticCurveTo(3, 11, 6, 8);
+		ctx.lineWidth = 1.7;
+		ctx.stroke();
+	} else {
+		// The wide grin of the original, breathing a little
+		var open = 6.4 + 0.7 * Math.sin(now / 520);
+		roundedRect(ctx, -8.2, 4, 16.4, open, 2.4);
+		ctx.fillStyle = "#C4161C";
+		ctx.fill();
+		ctx.stroke();
+		roundedRect(ctx, -7, 4.7, 14, 2.5, 1);
+		ctx.fillStyle = "#FFFFFF";
+		ctx.fill();
 	}
 	ctx.restore();
 }

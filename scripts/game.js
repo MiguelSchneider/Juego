@@ -549,6 +549,10 @@ var backgroundCanvas = document.createElement('canvas');
 backgroundCanvas.width = canvasDebug.width;
 backgroundCanvas.height = canvasDebug.height;
 var backgroundContext = backgroundCanvas.getContext("2d");
+var tilesCanvas = document.createElement('canvas');
+tilesCanvas.width = canvasDebug.width;
+tilesCanvas.height = canvasDebug.height;
+var tilesContext = tilesCanvas.getContext("2d");
 
 function imageReady(img) {
 	return img && img.complete && img.naturalWidth > 0;
@@ -569,12 +573,84 @@ function loadImages() {
 	}
 }
 
-function createBackground() {
-	var ctx = backgroundContext;
-	ctx.clearRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
-	ctx.fillStyle = '#aaFFaa';
-	ctx.fillRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
+// The scenery behind a level: sky, a pale sun and two rows of hills. It is
+// kept pale so the character, the stars and the dotted preview stand out.
+// Hills and sun change a little from one level to the next.
+function hills(ctx, base, height, phase, colour) {
+	var w = backgroundCanvas.width;
+	ctx.fillStyle = colour;
+	ctx.beginPath();
+	ctx.moveTo(0, backgroundCanvas.height);
+	for (var x = 0; x <= w; x += 6) {
+		var y = base - height * (0.6 * Math.sin(x * 0.021 + phase) + 0.4 * Math.sin(x * 0.047 + phase * 2.3));
+		ctx.lineTo(x, y);
+	}
+	ctx.lineTo(w, backgroundCanvas.height);
+	ctx.closePath();
+	ctx.fill();
+}
 
+function drawScenery(ctx) {
+	var w = backgroundCanvas.width;
+	var h = backgroundCanvas.height;
+
+	var sky = ctx.createLinearGradient(0, 0, 0, h);
+	sky.addColorStop(0, "#8ED6FF");
+	sky.addColorStop(0.55, "#C6EEF0");
+	sky.addColorStop(1, "#D2F5BC");
+	ctx.fillStyle = sky;
+	ctx.fillRect(0, 0, w, h);
+
+	// Sun: only a glow, on the left or on the right
+	var sunX = LEVEL % 2 ? 78 : 222;
+	var sun = ctx.createRadialGradient(sunX, 84, 0, sunX, 84, 95);
+	sun.addColorStop(0, "rgba(255, 255, 235, 0.95)");
+	sun.addColorStop(0.22, "rgba(255, 252, 215, 0.6)");
+	sun.addColorStop(1, "rgba(255, 252, 215, 0)");
+	ctx.fillStyle = sun;
+	ctx.fillRect(0, 0, w, 190);
+
+	hills(ctx, 356, 26, LEVEL * 1.7, "#B4E8C4");
+	hills(ctx, 398, 20, LEVEL * 2.9 + 1, "#A2E2A0");
+	hills(ctx, 436, 14, LEVEL * 0.9 + 4, "#92DB88");
+}
+
+// Clouds drift slowly behind the tiles; drawn every frame
+function drawCloud(ctx, x, y, size) {
+	ctx.beginPath();
+	ctx.ellipse(x, y, 22 * size, 9 * size, 0, 0, Math.PI * 2);
+	ctx.ellipse(x - 9 * size, y - 6 * size, 10 * size, 8 * size, 0, 0, Math.PI * 2);
+	ctx.ellipse(x + 6 * size, y - 9 * size, 12 * size, 10 * size, 0, 0, Math.PI * 2);
+	ctx.fill();
+}
+
+function drawClouds(ctx) {
+	var seconds = Date.now() / 1000;
+	var span = backgroundCanvas.width + 120;
+	ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+	for (var i = 0; i < 4; i++) {
+		var speed = 2.2 + i * 1.1;
+		var x = (i * 97 + LEVEL * 53 + seconds * speed) % span - 60;
+		drawCloud(ctx, x, 62 + i * 58 + (i % 2) * 14, 1.15 - i * 0.15);
+	}
+}
+
+// Walls and floors do not move: they are painted once per level on their own canvas
+function createBackground() {
+	drawScenery(backgroundContext);
+
+	var ctx = tilesContext;
+	ctx.clearRect(0, 0, tilesCanvas.width, tilesCanvas.height);
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (data && data.group == "background" && imageReady(data.imgObj)) {
+			var x = (data.bodysize[0] - data.bodysize[2]) * SCALE;
+			var y = (data.bodysize[1] - data.bodysize[3]) * SCALE;
+			// A soft shadow under each tile lifts it off the scenery
+			ctx.fillStyle = "rgba(30, 70, 60, 0.13)";
+			ctx.fillRect(x + 2, y + 4, data.imgsize, data.imgsize);
+		}
+	}
 	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
 		var data = b.GetUserData();
 		if (data && data.group == "background" && imageReady(data.imgObj)) {
@@ -583,7 +659,6 @@ function createBackground() {
 			ctx.drawImage(data.imgObj, x, y, data.imgsize, data.imgsize);
 		}
 	}
-
 }
 
 debugDraw.SetSprite(context);
@@ -975,7 +1050,7 @@ function runLevel(Next_Level) {
 	LEVEL = Next_Level;
 	launchedBalls = 0;
 	stoppedSteps = 0;
-	document.getElementById("level").innerHTML = "Level: " + (LEVEL + 1);
+	document.getElementById("level").textContent = "Level " + (LEVEL + 1);
 
 	createLevel(Levels[LEVEL]);
 	createBackground();
@@ -997,19 +1072,24 @@ function countStars() {
 }
 
 // The balls that are left to launch
+// The bar always shows MAX_BALLS places: the balls left, then the used ones faded
 function showBalls() {
 	var ballDiv = document.getElementById("balls");
 	ballDiv.innerHTML = "";
-	for (var i = 0; i < MAX_BALLS - launchedBalls; i++) {
+	var left = MAX_BALLS - launchedBalls;
+	for (var i = 0; i < MAX_BALLS; i++) {
 		// Drawn at twice its size on screen, so it is sharp on a phone
 		var icon = document.createElement('canvas');
 		icon.width = 68;
 		icon.height = 68;
 		var ctx = icon.getContext("2d");
 		ctx.scale(2, 2);
-		drawGota(ctx, 17, 17, {});
+		drawGota(ctx, 17, 17, i < left ? {} : { blink : true });
+		if (i >= left)
+			icon.className = "used";
 		ballDiv.appendChild(icon);
 	}
+	ballDiv.setAttribute("aria-label", left + " of " + MAX_BALLS + " balls left");
 }
 
 
@@ -1177,8 +1257,11 @@ function draw() {
 	context.clearRect(0, 0, canvasDebug.width, canvasDebug.height);
 	if (debug)
 		world.DrawDebugData();
-	else
+	else {
 		context.drawImage(backgroundCanvas, 0, 0);
+		drawClouds(context);
+		context.drawImage(tilesCanvas, 0, 0);
+	}
 
 	drawSling();
 

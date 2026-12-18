@@ -71,28 +71,44 @@
 		left: 0;
 		width: 100%;
 		height: calc(100% - 44px);
-		border-radius: 1px;
+		border-radius: 10px;
+		box-shadow: 0 6px 18px rgba(31, 77, 43, 0.25);
 		touch-action: none;
 	}
-	#level{
+	/* The bar of the game: balls left, level, controls */
+	#level {
 		position: absolute;
 		top: 0;
 		left: 0;
-		font-family: DellaRespira;
-		font-size: 1.1em;
+		width: 100%;
+		height: 44px;
+		line-height: 44px;
+		text-align: center;
+		font: 900 17px/44px var(--ui);
+		color: var(--ink);
+		pointer-events: none;
 	}
 	#balls {
 		position: absolute;
-		top: 0;
+		top: 5px;
 		left: 4px;
-		height: 44px;
-		line-height: 44px;
+		height: 34px;
+		padding: 0 5px 0 7px;
+		border-radius: 17px;
+		background: rgba(255, 255, 255, 0.8);
+		box-shadow: 0 2px 0 rgba(31, 77, 43, 0.14);
 		white-space: nowrap;
+		line-height: 32px;
 	}
 	#balls canvas {
-		height: 26px;
-		margin-right: 4px;
+		height: 25px;
+		margin-right: 2px;
 		vertical-align: middle;
+	}
+	#balls canvas.used {
+		opacity: 0.28;
+		-webkit-filter: grayscale(1);
+		filter: grayscale(1);
 	}
 	/* ---- Screens: start, levels, level passed, failed, end ---- */
 	.panel {
@@ -424,23 +440,48 @@
 		}
 		.sky svg { opacity: 0.4; bottom: auto; }
 	}
+	/* Round white buttons with a green icon */
 	#controls .button {
-	    background: none repeat scroll 0 0 rgba(0, 0, 0, 0);
-	    border: medium none;
-	    border-radius: 0;
-	    box-shadow: none;
-	    color: #FFCC00;
-	    font-family: WebSymbol;
-	    font-weight: normal;
-	    height: 44px;
-	    line-height: 44px;
-	    text-shadow: 1px 0px #AAAAAA;
-	    width: 44px;
-	    min-width: 0;
-	    padding: 0;
-	    margin: 0;
-	    font-size: 30px;
-	    vertical-align: top;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 36px;
+		min-width: 0;
+		height: 36px;
+		padding: 0;
+		margin: 4px 0 0 6px;
+		border: none;
+		border-bottom: 3px solid #B9D9BE;
+		border-radius: 50%;
+		background: #FFFFFF;
+		color: #3E9E36;
+		line-height: 1;
+		vertical-align: top;
+	}
+	#controls .button:active {
+		transform: translateY(2px);
+		border-bottom-width: 1px;
+	}
+	#controls .icon,
+	#controls .soundIcon {
+		width: 21px;
+		height: 21px;
+		margin: 0;
+		-webkit-filter: none;
+		filter: none;
+		pointer-events: none;
+	}
+	.icon {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.icon .solid {
+		fill: currentColor;
+		stroke: none;
 	}
 	/* Sound on / off: a speaker with waves, or with a cross when muted.
 	   The same button is in the bar of the game and in the menu. */
@@ -486,7 +527,7 @@
 	}
 	.soundButton.muted,
 	#controls .soundButton.muted {
-		color: #C8C8C8;
+		color: #AEB9B0;
 	}
 	/* In the menu it sits on the pale background, so it is green */
 	#menuPanel .soundButton {
@@ -502,7 +543,7 @@
 	#controls {
 	    position: absolute;
 	    top: 0;
-	    right: 0;
+	    right: 4px;
 	    height: 44px;
 	    white-space: nowrap;
 	}
@@ -519,7 +560,7 @@
 		position: fixed;
 		top: 0;
 		left: 0;
-		background: #f4f4f4;
+		background: linear-gradient(to bottom, #DDFBE6 0%, #B5F0BC 55%, #8FE39A 100%);
 		touch-action: manipulation;
 		overscroll-behavior: none;
 		-webkit-user-select: none;
@@ -545,10 +586,10 @@
 
 <div id="stage">
 	<div id="head">
-		<div id="level" style="visibility:hidden"></div>
+		<div id="level"></div>
 		<div id="balls"></div>
 		<div id="controls">
-			<button type="button" class="button soundButton" onclick="toggleSound()" aria-label="Sound"><svg class="soundIcon" viewBox="0 0 32 32" aria-hidden="true"><path class="speaker" d="M5 12h5l7-6v20l-7-6H5z"/><path class="waves" d="M21 12a5.5 5.5 0 0 1 0 8M24.5 8.5a10.5 10.5 0 0 1 0 15"/><path class="cross" d="M21.5 12.5l7 7M28.5 12.5l-7 7"/></svg></button><button type="button" class="button sym" onclick="restartLevel()">*</button><button type="button" class="button sym" onclick="initMenu()">p</button>
+			<button type="button" class="button soundButton" onclick="toggleSound()" aria-label="Sound"><svg class="soundIcon" viewBox="0 0 32 32" aria-hidden="true"><path class="speaker" d="M5 12h5l7-6v20l-7-6H5z"/><path class="waves" d="M21 12a5.5 5.5 0 0 1 0 8M24.5 8.5a10.5 10.5 0 0 1 0 15"/><path class="cross" d="M21.5 12.5l7 7M28.5 12.5l-7 7"/></svg></button><button type="button" class="button" onclick="restartLevel()" aria-label="Restart level"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.6v4.6h-4.6"/></svg></button><button type="button" class="button" onclick="initMenu()" aria-label="Levels"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g class="solid"><rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/><rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/></g></svg></button>
 		</div>
 	</div>
 	<canvas id="canvasDebug" width="300" height="480"></canvas>

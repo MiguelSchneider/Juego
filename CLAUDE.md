@@ -62,7 +62,7 @@ The mechanic is a slingshot but it is deliberately not drawn as one (the owner d
 
 ### Rendering
 
-Static tiles (`group: "background"`) are not redrawn per frame: `createBackground()` paints them once per level on an offscreen canvas. Each frame `draw()` copies that canvas, then draws the slingshot and its dotted preview (`drawSling()`) and the dynamic bodies (`group: "object"` and the balls) at their Box2D position and angle. Images are loaded once at startup by `loadImages()`.
+Nothing static is redrawn per frame: once per level `createBackground()` paints the scenery (`drawScenery()`: sky, a glow for the sun and hills, which vary a little with the level) on `backgroundCanvas` and the static tiles (`group: "background"`), with a soft shadow, on `tilesCanvas`. Each frame `draw()` copies the scenery, draws the drifting clouds (`drawClouds()`), copies the tiles over them, then draws the slingshot and its dotted preview (`drawSling()`) and the dynamic bodies (`group: "object"` and the balls) at their Box2D position and angle. Images are loaded once at startup by `loadImages()`.
 
 ### The character
 
@@ -71,6 +71,10 @@ The ball is "Gota", a drop of jelly drawn by `drawGota()` with canvas paths (no 
 ### The blocks
 
 The blocks are also drawn by code (`drawBlock()`), as a copy of the old `images/2.png`, so their faces can move. Unlike the character they rotate with their body. Moods, in order of priority: "ouch" (eyes shut, clenched teeth, for `OUCH_STEPS` after a hit, plus a jelly wobble), "dizzy" (spinning fast), "scared" (moving: big eyes and a scream) and "idle" (the original grin, breathing, blinking, eyes wandering). When a ball is moving, every block follows it with its eyes (`fastestBall()`). `animateBlock()` keeps the state per physics step, like `animateBall()`; `faceOffset` in the user data keeps the blocks out of sync with each other. Stars, walls and floors are still images.
+
+### The bar
+
+`#head` shows the balls (`showBalls()` always draws `MAX_BALLS` places, the used ones faded with the class `used`), the level and three round buttons with inline SVG icons (sound, restart, levels). The page background is the same gradient as the screens.
 
 ### The screens
 

@@ -15,7 +15,8 @@
   },
   "default_locale": "en-US",
   "icons": {
-    "128": "/images/icons/Icon.png"
+    "128": "/images/icons/Icon.png",
+    "512": "/images/icons/Icon512.png"
   },
   "orientation": "portrait-primary"
 }

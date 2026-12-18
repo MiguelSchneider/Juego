@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# rev 21
+# rev 22
 index.html
 
 #Audio Files
@@ -21,6 +21,7 @@ images/3.1_30x30.png
 images/emotion.png
 images/star_result_small.png
 images/icons/iPhoneIcon.png
+images/icons/favicon.svg
 
 #SCRIPTS
 scripts/Box2dWeb-2.1.a.3.min.js

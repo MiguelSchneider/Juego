@@ -78,7 +78,7 @@ The blocks are also drawn by code (`drawBlock()`), as a copy of the old `images/
 
 ### The screens
 
-The start screen (`#main`), the level menu (`#menuPanel`) and the cards shown when a level is passed, failed or the game is finished are `.panel` elements of `index.html` that cover the whole window, styled and animated with CSS (keyframes at the end of the panel rules; `prefers-reduced-motion` turns them off). `addSky()` fills every `.sky` with drifting stars once at startup. The character appears in them on small canvases animated by one loop, `screensFrame()`, which only draws the canvases that are on screen and does nothing while a level is running: `drawHero()` is the scene of the start screen (`#heroCanvas`, the character jumping over a star) and `drawMascot()` draws every `canvas.mascot` with the mood in its `data-mood` (`idle`, `happy`, `sad`). Stars and the padlock of locked levels are inline SVG built by `svgIcon()`; `fillStars()` draws a rating of three. `initMenu()` rebuilds the grid of `.levelTile` buttons each time the menu is shown.
+The start screen (`#main`), the level menu (`#menuPanel`) and the cards shown when a level is passed, failed or the game is finished are `.panel` elements of `index.html` that cover the whole window, styled and animated with CSS (keyframes at the end of the panel rules; `prefers-reduced-motion` turns them off). `addSky()` fills every `.sky` with drifting stars once at startup. The character appears in them on small canvases animated by one loop, `screensFrame()`, which only draws the canvases that are on screen and does nothing while a level is running: `drawHero()` is the scene of the start screen (`#heroCanvas`): a little film of how to play, in which a finger pulls the character back from the pad, the strand, the ring and the dotted line appear, and it flies along that line to a star (the `HERO_*` constants hold the timing and the parabola) and `drawMascot()` draws every `canvas.mascot` with the mood in its `data-mood` (`idle`, `happy`, `sad`). Stars and the padlock of locked levels are inline SVG built by `svgIcon()`; `fillStars()` draws a rating of three. `initMenu()` rebuilds the grid of `.levelTile` buttons each time the menu is shown.
 
 Levels are numbered from 1 for the player (menu tiles and the `Level:` label of the bar) but are indexes from 0 everywhere in the code, in `localStorage` and in this file.
 
@@ -93,6 +93,10 @@ The speaker button (`.soundButton`, an inline SVG that appears twice in `index.h
 ### Progress
 
 `localStorage[levelIndex]` holds the best star rating of a completed level (3 if won with the first ball, 1 with the third). Access goes through `getScore()`/`setScore()`. A level is playable if it is level 0, has a score, or the previous level has one. `unlockAllLevels` overrides this (see Running).
+
+## Icons
+
+`images/icons/icon.svg` is the source of the app icon (the character on green) and `images/icons/favicon.svg` is the favicon (the character alone); both repeat by hand the shapes of `drawGota()`. `Icon.png` (128), `iPhoneIcon.png` (180, the home-screen icon on iPhone) and `Icon512.png` are made from `icon.svg` with `qlmanage -t -s 512 -o <dir> icon.svg` and `sips -z`. An iPhone keeps the icon it had when the game was added to the home screen; it has to be added again to get a new one.
 
 ## Leftovers to be aware of
 

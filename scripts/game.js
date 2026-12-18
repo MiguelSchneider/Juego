@@ -1722,103 +1722,229 @@ function drawStarShape(ctx, x, y, radius, rotation) {
 	ctx.restore();
 }
 
-// Start screen, 300 x 180: the character jumps from one side of a strip of
-// grass to the other and catches the star that floats in the middle, for ever
-const HERO_LOOP = 3.2;
+// Start screen, 300 x 180: a little film of how to play, for ever. The
+// character waits on the pad, a finger pulls it back (the strand stretches,
+// the ring fills, the dotted line grows up to the star), lets go, it flies
+// along that line, catches the star and lands on the grass.
+const HERO_LOOP = 5.4;
+const HERO_SIZE = 1.7;                    // the character, against its size in a level
+const HERO_PAD = { x : 72, y : 92 };
+const HERO_STAR = { x : 165, y : 42 };
+const HERO_GROUND = 150;
+// The flight, with t = 1 at the star: x = pad + 93 t, y = pad - 134.7 t + 84.7 t²
+const HERO_VX = 93;
+const HERO_VY = -134.7;
+const HERO_G = 169.4;
+const HERO_LANDING = 1.806;               // t when it reaches the grass
+const HERO_PULL = 64;                     // how far the finger pulls, pixels
+const HERO_STRETCH = 34;                  // how far the character follows it
+
+function heroPoint(t, power) {
+	return {
+		x : HERO_PAD.x + HERO_VX * power * t,
+		y : HERO_PAD.y + HERO_VY * power * t + 0.5 * HERO_G * t * t
+	};
+}
 
 function drawHero(ctx, seconds) {
-	var loop = Math.floor(seconds / HERO_LOOP);
-	var p = seconds / HERO_LOOP - loop;
-	var from = loop % 2 ? 232 : 68;
-	var to = loop % 2 ? 68 : 232;
-	var direction = to > from ? 1 : -1;
-	var ground = 148;
-	var rest = ground - 30;
-	var starX = 150;
-	var starY = 44 + 4 * Math.sin(seconds * 3);
+	var p = (seconds / HERO_LOOP) % 1;
+	var speed = Math.sqrt(HERO_VX * HERO_VX + HERO_VY * HERO_VY);
+	// Unit vector of the pull: opposite to the shot
+	var pullX = -HERO_VX / speed;
+	var pullY = -HERO_VY / speed;
+	var rest = HERO_GROUND - 15 * HERO_SIZE;
+	var landX = heroPoint(HERO_LANDING, 1).x;
 
-	// Grass
+	// When each part of the film happens, as a part of the loop
+	var PULL = 0.10, HOLD = 0.36, GO = 0.46, LAND = 0.72, LEAVE = 0.88, BACK = 0.93;
+
+	// 0 to 1: how far it is pulled back
+	var power = 0;
+	if (p >= PULL && p < HOLD) {
+		power = (p - PULL) / (HOLD - PULL);
+		power = power * power * (3 - 2 * power);
+	} else if (p >= HOLD && p < GO)
+		power = 1;
+	var flight = p >= GO && p < LAND ? HERO_LANDING * (p - GO) / (LAND - GO) : -1;
+	var caught = (flight >= 1 || p >= LAND) && p < 0.9;
+
+	// Grass where it lands
 	ctx.fillStyle = "#8A6239";
-	roundedRect(ctx, 22, ground + 4, 256, 16, 8);
+	roundedRect(ctx, 186, HERO_GROUND + 4, 104, 15, 7.5);
 	ctx.fill();
 	ctx.fillStyle = "#5FB12F";
-	roundedRect(ctx, 18, ground - 2, 264, 11, 5.5);
+	roundedRect(ctx, 182, HERO_GROUND - 2, 112, 11, 5.5);
 	ctx.fill();
 
-	var x = from;
-	var y = rest;
-	var look = { lookX : direction * 0.8, lookY : -0.5, blink : blinking(0) };
-	var caught = false;
-
-	if (p < 0.24) {
-		// Waits, then crouches
-		var crouch = p > 0.16 ? (p - 0.16) / 0.08 : 0;
-		look.squash = 0.08 + 0.06 * Math.sin(seconds * 5) + 0.5 * crouch;
-		look.squashAngle = Math.PI / 2;
-		y += 9 * crouch;
-		if (crouch > 0)
-			look.mood = "aim";
-	} else if (p < 0.62) {
-		// Jumps over the star
-		var q = (p - 0.24) / 0.38;
-		x = from + (to - from) * q;
-		y = rest - 4 * 76 * q * (1 - q);
-		var vx = to - from;
-		var vy = -4 * 76 * (1 - 2 * q);
-		look.stretch = 0.2;
-		look.stretchAngle = Math.atan2(vy, vx);
-		look.lookX = direction;
-		look.lookY = vy < 0 ? -0.4 : 0.6;
-		caught = q > 0.5;
-		look.mood = caught ? "happy" : "fly";
-	} else {
-		// Lands and smiles
-		x = to;
-		var settle = Math.min(1, (p - 0.62) / 0.12);
-		look.squash = 0.6 * (1 - settle) * Math.cos(settle * Math.PI * 1.5) + 0.07;
-		look.squashAngle = Math.PI / 2;
-		y += 10 * Math.max(0, look.squash - 0.07);
-		caught = true;
-		look.mood = p < 0.9 ? "happy" : "idle";
-		look.lookX = -direction * 0.6;
-		look.lookY = 0;
+	// Pad: glow, ring, and the ring filling with the power
+	var ring = 19 * HERO_SIZE * 0.92 + (power ? 0 : 1.5 * Math.sin(seconds * 2.2));
+	ctx.save();
+	ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+	ctx.beginPath();
+	ctx.arc(HERO_PAD.x, HERO_PAD.y, ring + 6, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.lineWidth = 5;
+	ctx.strokeStyle = "rgba(62, 158, 54, 0.22)";
+	ctx.beginPath();
+	ctx.arc(HERO_PAD.x, HERO_PAD.y, ring, 0, Math.PI * 2);
+	ctx.stroke();
+	ctx.lineWidth = 3;
+	ctx.strokeStyle = "#FFFFFF";
+	ctx.stroke();
+	if (power > 0) {
+		ctx.lineWidth = 4.5;
+		ctx.lineCap = 'round';
+		ctx.strokeStyle = "rgb(" + powerColour(power) + ")";
+		ctx.beginPath();
+		ctx.arc(HERO_PAD.x, HERO_PAD.y, ring, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * power);
+		ctx.stroke();
 	}
+	ctx.restore();
 
-	// The star floats until it is caught, bursts, and a new one pops in for the next jump
-	if (!caught || p > 0.8) {
-		var grow = caught ? Math.min(1, (p - 0.8) / 0.1) : 1;
-		grow = grow + 0.35 * Math.sin(grow * Math.PI);
-		drawStarShape(ctx, starX, starY, 17 * grow, 0.12 * Math.sin(seconds * 2.2));
-	} else {
-		var since = p < 0.62 ? (p - 0.43) / 0.19 : 1;
-		if (since < 1) {
-			ctx.save();
-			ctx.strokeStyle = "rgba(255, 196, 0, " + (1 - since) + ")";
-			ctx.lineWidth = 3;
-			ctx.lineCap = 'round';
-			for (var i = 0; i < 8; i++) {
-				var a = i * Math.PI / 4;
-				ctx.beginPath();
-				ctx.moveTo(starX + Math.cos(a) * (10 + 22 * since), 44 + Math.sin(a) * (10 + 22 * since));
-				ctx.lineTo(starX + Math.cos(a) * (18 + 30 * since), 44 + Math.sin(a) * (18 + 30 * since));
-				ctx.stroke();
-			}
-			ctx.restore();
+	// Dotted line: where the shot would go with this much power
+	if (power > 0.08) {
+		for (var i = 1; i <= 11; i++) {
+			var dot = heroPoint(i * 0.1, power);
+			if (dot.y > HERO_GROUND - 8)
+				break;
+			var fade = i / 11;
+			ctx.fillStyle = "rgba(31, 77, 43, " + (0.3 - 0.15 * fade) + ")";
+			ctx.beginPath();
+			ctx.arc(dot.x + 0.8, dot.y + 1.2, 3.6 - 1.4 * fade, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.fillStyle = "rgba(255, 255, 255, " + (1 - 0.3 * fade) + ")";
+			ctx.strokeStyle = "rgba(31, 77, 43, " + (0.5 - 0.25 * fade) + ")";
+			ctx.lineWidth = 1;
+			ctx.beginPath();
+			ctx.arc(dot.x, dot.y, 3.6 - 1.4 * fade, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.stroke();
 		}
 	}
 
-	// Shadow, smaller the higher it is
-	var height = Math.max(0, rest - y) / 76;
-	ctx.fillStyle = "rgba(20, 60, 20, " + (0.22 - 0.12 * height) + ")";
-	ctx.beginPath();
-	ctx.ellipse(x, ground + 1, 26 - 10 * height, 5 - 2 * height, 0, 0, Math.PI * 2);
-	ctx.fill();
+	// The star floats until it is caught, bursts, and a new one pops in for the next shot
+	var starY = HERO_STAR.y + 3 * Math.sin(seconds * 3);
+	if (!caught) {
+		var grow = p >= 0.9 ? (p - 0.9) / 0.1 : 1;
+		grow = grow + 0.35 * Math.sin(grow * Math.PI);
+		drawStarShape(ctx, HERO_STAR.x, starY, 16 * grow, 0.12 * Math.sin(seconds * 2.2));
+	} else if (flight >= 1) {
+		var since = (flight - 1) / (HERO_LANDING - 1);
+		ctx.save();
+		ctx.strokeStyle = "rgba(255, 196, 0, " + (1 - since) + ")";
+		ctx.lineWidth = 3;
+		ctx.lineCap = 'round';
+		for (var i = 0; i < 8; i++) {
+			var a = i * Math.PI / 4;
+			ctx.beginPath();
+			ctx.moveTo(HERO_STAR.x + Math.cos(a) * (10 + 22 * since), HERO_STAR.y + Math.sin(a) * (10 + 22 * since));
+			ctx.lineTo(HERO_STAR.x + Math.cos(a) * (18 + 30 * since), HERO_STAR.y + Math.sin(a) * (18 + 30 * since));
+			ctx.stroke();
+		}
+		ctx.restore();
+	}
 
-	ctx.save();
-	ctx.translate(x, y);
-	ctx.scale(2, 2);
-	drawGota(ctx, 0, 0, look);
-	ctx.restore();
+	// The character
+	var x = HERO_PAD.x;
+	var y = HERO_PAD.y;
+	var size = HERO_SIZE;
+	var look = { lookX : 0.7, lookY : -0.6, blink : blinking(0) };
+	if (p < GO) {
+		x += pullX * HERO_STRETCH * power;
+		y += pullY * HERO_STRETCH * power;
+		if (power > 0) {
+			look.mood = "aim";
+			look.blink = false;
+			look.stretch = 0.16 * power;
+			look.stretchAngle = Math.atan2(pullY, pullX);
+		} else {
+			look.squash = 0.07 + 0.06 * Math.sin(seconds * 2.8);
+			look.squashAngle = Math.PI / 2;
+		}
+	} else if (flight >= 0) {
+		var at = heroPoint(flight, 1);
+		x = at.x;
+		y = at.y;
+		var vy = HERO_VY + HERO_G * flight;
+		look.stretch = 0.2;
+		look.stretchAngle = Math.atan2(vy, HERO_VX);
+		look.lookX = 1;
+		look.lookY = vy < 0 ? -0.4 : 0.6;
+		look.mood = flight >= 1 ? "happy" : "fly";
+		look.blink = false;
+	} else {
+		// Landed: squashes, settles and smiles; then it goes and a new one pops in on the pad
+		x = landX;
+		y = rest;
+		var settle = Math.min(1, (p - LAND) / 0.1);
+		look.squash = 0.6 * (1 - settle) * Math.cos(settle * Math.PI * 1.5) + 0.07;
+		look.squashAngle = Math.PI / 2;
+		y += 8 * Math.max(0, look.squash - 0.07);
+		look.mood = "happy";
+		look.lookX = -0.5;
+		look.lookY = 0;
+		if (p >= BACK) {
+			var pop = (p - BACK) / (1 - BACK);
+			size = HERO_SIZE * (pop + 0.3 * Math.sin(pop * Math.PI));
+			x = HERO_PAD.x;
+			y = HERO_PAD.y;
+			look = { lookX : 0.7, lookY : -0.6 };
+		} else if (p >= LEAVE)
+			size = HERO_SIZE * (1 - (p - LEAVE) / (BACK - LEAVE));
+	}
+
+	// Elastic strand from the pad to the character
+	if (power > 0) {
+		ctx.save();
+		ctx.lineCap = 'round';
+		ctx.lineWidth = 7 - 2.5 * power;
+		ctx.strokeStyle = "rgb(" + powerColour(power) + ")";
+		ctx.beginPath();
+		ctx.moveTo(HERO_PAD.x, HERO_PAD.y);
+		ctx.lineTo(x, y);
+		ctx.stroke();
+		ctx.restore();
+	}
+
+	// Shadow on the grass
+	if (p >= LAND && p < BACK || flight > 1.35) {
+		var near = flight > 0 ? (flight - 1.35) / (HERO_LANDING - 1.35) : size / HERO_SIZE;
+		ctx.fillStyle = "rgba(20, 60, 20, " + (0.2 * near) + ")";
+		ctx.beginPath();
+		ctx.ellipse(landX, HERO_GROUND + 1, 22 * near, 4.5 * near, 0, 0, Math.PI * 2);
+		ctx.fill();
+	}
+
+	if (size > 0.02) {
+		ctx.save();
+		ctx.translate(x, y);
+		ctx.scale(size, size);
+		drawGota(ctx, 0, 0, look);
+		ctx.restore();
+	}
+
+	// The finger: goes down on the character, drags it back, and lifts
+	var touch = 0;
+	if (p >= PULL - 0.04 && p < GO + 0.04)
+		touch = Math.min(1, (p - PULL + 0.04) / 0.04, (GO + 0.04 - p) / 0.04);
+	if (touch > 0) {
+		var fx = HERO_PAD.x + pullX * HERO_PULL * power;
+		var fy = HERO_PAD.y + pullY * HERO_PULL * power;
+		if (p >= GO) {
+			fx = HERO_PAD.x + pullX * HERO_PULL;
+			fy = HERO_PAD.y + pullY * HERO_PULL;
+		}
+		var press = 13 + 5 * (1 - touch);
+		ctx.save();
+		ctx.fillStyle = "rgba(255, 255, 255, " + (0.6 * touch) + ")";
+		ctx.strokeStyle = "rgba(31, 77, 43, " + (0.45 * touch) + ")";
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.arc(fx, fy, press, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.stroke();
+		ctx.restore();
+	}
 }
 
 // A mascot, 60 x 60

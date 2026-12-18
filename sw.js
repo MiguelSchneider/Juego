@@ -21,6 +21,7 @@ var FILES = [
 	'images/emotion.png',
 	'images/star_result_small.png',
 	'images/icons/Icon.png',
+	'images/icons/favicon.svg',
 	'images/icons/iPhoneIcon.png',
 	'audio/menu_music.mp3',
 	'audio/menu_music.ogg',

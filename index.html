@@ -29,41 +29,37 @@
 		line-height: 1;
 	}	
 
+	:root {
+		--ui: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Varela Round", "Nunito", system-ui, sans-serif;
+		--ink: #1F4D2B;
+	}
 	.button {
-		background: #9DCE2C;
-		background: linear-gradient(to bottom, #9DCE2C 5%, #8CB82B 100%);
 		-webkit-appearance: none;
 		appearance: none;
-		padding: 0;
 		cursor: pointer;
-		border: 1px solid #83C41A;
-		border-radius: 37px 0;
-		box-shadow: 0 1px 0 0 #C1ED9C inset;
+		border: none;
+		border-bottom: 4px solid #2F7D2A;
+		border-radius: 16px;
+		background: linear-gradient(to bottom, #72CE52, #48A83C);
 		color: #FFFFFF;
 		display: inline-block;
-		font-family: Arial;
-		font-size: 15px;
-		font-style: normal;
-		font-weight: bold;
-		height: 40px;
-		line-height: 40px;
-		text-align: center;
-		text-decoration: none;
-		text-indent: 0;
-		text-shadow: 2px 2px 0 #689324;
-		width: 80px;
+		font: 800 18px/1 var(--ui);
+		height: 50px;
+		min-width: 68px;
+		padding: 0 18px;
+		margin: 0 4px;
+		text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
 	}
 	/* Buttons whose label is an icon of the symbol font */
 	.button.sym {
 		font-family: "WebSymbol";
 		font-weight: normal;
 		font-size: 26px;
-		text-shadow: 1px 1px 0 #689324;
 	}
 	.button:active {
-		position: relative;
-		top: 1px;
-	}	
+		transform: translateY(2px);
+		border-bottom-width: 2px;
+	}
 	.button::-moz-focus-inner {
 		outline: 0;
 		border: 0;
@@ -93,91 +89,334 @@
 		line-height: 44px;
 		white-space: nowrap;
 	}
-	#balls img,
 	#balls canvas {
 		height: 26px;
 		margin-right: 4px;
 		vertical-align: middle;
 	}
-	.info {
-	    background: none repeat scroll 0 0 #FFCC00;
-	    border-radius: 9px;
-	    font-family: DellaRespira;
-	    font-size: 1.5em;
-	    font-weight: bold;
-	    height: 50%;
-	    left: 10%;
-	    position: absolute;
-	    text-align: center;
-	    width: 80%;
-	    top: 20%;
-	    font-style: italic;
-	    color: white;
-	    transition-property: top;
- 		transition-duration: 0.5s;
-		transition-timing-function: linear;
-	}
-	.info_move {
-		top:30%;
-	}
-
-
-
+	/* ---- Screens: start, levels, level passed, failed, end ---- */
 	.panel {
 		position: absolute;
 		top: 0;
 		left: 0;
 		width: 100%;
 		height: 100%;
-		background-color: white;
+		overflow: hidden;
+		background: linear-gradient(to bottom, #DDFBE6 0%, #B5F0BC 55%, #8FE39A 100%);
+		font-family: var(--ui);
+		color: var(--ink);
 	}
-
-	#menu.info {
-	    height: 80%;
-	    top: 10%;
-	    overflow-y: auto;
-	    -webkit-overflow-scrolling: touch;
+	/* Pale stars drifting up behind everything (added by game.js) */
+	.sky {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
 	}
-	.mini_level {
-	    /* background-color: #008000; */
-	    display: inline-block;
-	    list-style: none outside none;
-	    margin: 0;
-	    padding: 0;
-	    width: 100%;
+	.sky svg {
+		position: absolute;
+		bottom: -12%;
+		fill: #FFFFFF;
+		opacity: 0;
+		animation: drift linear infinite;
 	}
-	.mini_level li {
-	    background-color: #D80000;
-	    border-style: inset;
-	    float: left;
-	    height: 70px;
-	    margin-left: 2.7%;
-	    padding: 0;
-	    vertical-align: top;
-	    width: 27%;
-	    border-radius: 15px 0px;
-	    border-color: #005F00;
-	    opacity: 0.3;
+	@keyframes drift {
+		0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+		12% { opacity: 0.65; }
+		85% { opacity: 0.45; }
+		100% { transform: translateY(-125vh) rotate(220deg); opacity: 0; }
 	}
-	.mini_level li.unlocked {
-	    opacity: 1;
-	    cursor: pointer;
-	}
-	.mini_level li img {
-		width: 25%;
-		top: -25px;
+	.column {
 		position: relative;
-		margin: 0;
-		padding: 0;	
-	}	
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 440px;
+		height: 100%;
+		margin: 0 auto;
+		padding: 3vh 20px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
 
-	.mini_level li p {
-		font-size: 0.8em;
-		font-style: italic;
+	/* Start screen */
+	#main .column {
+		justify-content: space-evenly;
+		text-align: center;
+	}
+	.logo {
+		margin: 0;
+		font: 900 clamp(46px, 15vw, 74px)/1 var(--ui);
+		letter-spacing: 1px;
+		color: #FFD21E;
+		-webkit-text-stroke: 2px #9A5B00;
+		text-shadow: 0 5px 0 #9A5B00, 0 10px 14px rgba(0, 0, 0, 0.18);
+		white-space: nowrap;
+	}
+	.logo span {
+		display: inline-block;
+		animation: hop 2.4s ease-in-out infinite;
+	}
+	.logo span:nth-child(2) { animation-delay: 0.09s; }
+	.logo span:nth-child(3) { animation-delay: 0.18s; }
+	.logo span:nth-child(4) { animation-delay: 0.27s; }
+	.logo span:nth-child(5) { animation-delay: 0.36s; }
+	.logo span:nth-child(6) { animation-delay: 0.45s; }
+	.logo span:nth-child(7) { animation-delay: 0.54s; }
+	@keyframes hop {
+		0%, 60%, 100% { transform: translateY(0) scale(1, 1); }
+		70% { transform: translateY(3px) scale(1.12, 0.86); }
+		82% { transform: translateY(-16px) scale(0.94, 1.1); }
+		92% { transform: translateY(0) scale(1.08, 0.9); }
+	}
+	#heroCanvas {
+		width: min(100%, 44vh);
+		aspect-ratio: 300 / 180;
+		flex: none;
+	}
+	.tagline {
+		margin: 0;
+		font-size: clamp(17px, 4.8vw, 21px);
+		font-weight: 800;
+		line-height: 1.3;
+	}
+	.howto {
+		list-style: none;
 		margin: 0;
 		padding: 0;
+		width: 100%;
+		text-align: left;
+		counter-reset: step;
+	}
+	.howto li {
+		counter-increment: step;
 		position: relative;
-		top: 60%;
+		margin: 0 0 8px;
+		padding: 10px 14px 10px 52px;
+		background: rgba(255, 255, 255, 0.78);
+		border-radius: 16px;
+		font-size: clamp(14px, 3.9vw, 16px);
+		font-weight: 600;
+		line-height: 1.3;
+		animation: rise 0.5s ease-out backwards;
+	}
+	.howto li:nth-child(2) { animation-delay: 0.12s; }
+	.howto li:nth-child(3) { animation-delay: 0.24s; }
+	.howto li::before {
+		content: counter(step);
+		position: absolute;
+		left: 12px;
+		top: 50%;
+		width: 28px;
+		height: 28px;
+		margin-top: -14px;
+		border-radius: 50%;
+		background: #FFD21E;
+		box-shadow: 0 2px 0 #C98A00;
+		color: #7A4A00;
+		font-weight: 900;
+		line-height: 28px;
+		text-align: center;
+	}
+	.howto b {
+		font-weight: 900;
+		color: #2F7D2A;
+	}
+	@keyframes rise {
+		from { transform: translateY(22px) scale(0.92); }
+		to { transform: translateY(0) scale(1); }
+	}
+	.button.playButton {
+		height: 62px;
+		min-width: 210px;
+		border-radius: 31px;
+		border-bottom-width: 6px;
+		font-size: 26px;
+		letter-spacing: 1px;
+		box-shadow: 0 8px 18px rgba(47, 125, 42, 0.35);
+		animation: pulse 1.6s ease-in-out infinite;
+	}
+	@keyframes pulse {
+		0%, 100% { transform: scale(1); }
+		50% { transform: scale(1.06); }
+	}
+	.button.playButton:active {
+		animation: none;
+		transform: translateY(3px);
+		border-bottom-width: 3px;
+	}
+
+	/* Level menu */
+	.menuHead {
+		display: flex;
+		align-items: center;
+		width: 100%;
+		flex: none;
+		margin-bottom: 10px;
+	}
+	.mascot {
+		width: 60px;
+		height: 60px;
+		flex: none;
+	}
+	.menuTitle {
+		flex: 1;
+		min-width: 0;
+		padding-left: 6px;
+	}
+	.menuTitle h2 {
+		margin: 0;
+		font: 900 24px/1.1 var(--ui);
+	}
+	.menuTitle p {
+		margin: 3px 0 0;
+		font-size: 14px;
+		font-weight: 700;
+		color: #3E8A48;
+	}
+	.star {
+		width: 1em;
+		height: 1em;
+		vertical-align: -0.12em;
+		fill: rgba(31, 77, 43, 0.16);
+	}
+	.star.on {
+		fill: #FFC400;
+		stroke: #C77800;
+		stroke-width: 1.4;
+		stroke-linejoin: round;
+		paint-order: stroke;
+	}
+	#menu {
+		flex: 1;
+		min-height: 0;
+		width: 100%;
+		box-sizing: border-box;
+		padding: 4px 2px 12px;
+		overflow-y: auto;
+		-webkit-overflow-scrolling: touch;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		grid-auto-rows: min-content;
+		gap: 10px;
+		align-content: start;
+	}
+	.levelTile {
+		-webkit-appearance: none;
+		appearance: none;
+		border: none;
+		border-bottom: 4px solid #B9D9BE;
+		border-radius: 16px;
+		background: #FFFFFF;
+		color: var(--ink);
+		padding: 0;
+		aspect-ratio: 1 / 1.08;
+		font-family: var(--ui);
+		cursor: pointer;
+		animation: popIn 0.34s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+	}
+	@keyframes popIn {
+		from { transform: scale(0.5); }
+		to { transform: scale(1); }
+	}
+	.levelTile .num {
+		display: block;
+		font-size: 30px;
+		font-weight: 900;
+		line-height: 1.1;
+	}
+	.levelTile .stars {
+		display: block;
+		margin-top: 4px;
+		font-size: 17px;
+		letter-spacing: -1px;
+		white-space: nowrap;
+	}
+	.levelTile.done {
+		background: linear-gradient(to bottom, #FFEB8A, #FFCB3D);
+		border-bottom-color: #DE9E00;
+		color: #7A4A00;
+	}
+	.levelTile.done .star:not(.on) {
+		fill: rgba(122, 74, 0, 0.2);
+	}
+	.levelTile.locked {
+		background: rgba(255, 255, 255, 0.45);
+		border-bottom-color: rgba(31, 77, 43, 0.12);
+		color: rgba(31, 77, 43, 0.35);
+		cursor: default;
+	}
+	.levelTile:not(.locked):active {
+		transform: translateY(2px) scale(0.96);
+		border-bottom-width: 2px;
+	}
+	.lock {
+		width: 24px;
+		height: 29px;
+		fill: currentColor;
+	}
+
+	/* Level passed, failed, end of the game: a card in the middle */
+	.info {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		box-sizing: border-box;
+		width: min(86%, 340px);
+		padding: 18px 20px 22px;
+		transform: translate(-50%, -50%);
+		background: #FFFFFF;
+		border-radius: 26px;
+		box-shadow: 0 14px 34px rgba(31, 77, 43, 0.22);
+		text-align: center;
+		font: 900 24px/1.25 var(--ui);
+		color: var(--ink);
+		animation: cardIn 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+	}
+	.info p {
+		margin: 4px 0 16px;
+	}
+	.info .mascot {
+		width: 84px;
+		height: 84px;
+	}
+	/* game.js adds this class every time the level is passed, which replays the entrance */
+	.info.info_move {
+		animation-name: cardInAgain;
+	}
+	@keyframes cardIn {
+		from { transform: translate(-50%, -38%) scale(0.8); opacity: 0; }
+		to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+	}
+	@keyframes cardInAgain {
+		from { transform: translate(-50%, -38%) scale(0.8); opacity: 0; }
+		to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+	}
+	.rating {
+		margin: 0 0 16px;
+		font-size: 46px;
+		line-height: 1;
+	}
+	.rating .star {
+		margin: 0 3px;
+	}
+	.rating .star.on {
+		animation: starPop 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) backwards;
+	}
+	.rating .star.on:nth-child(1) { animation-delay: 0.35s; }
+	.rating .star.on:nth-child(2) { animation-delay: 0.6s; }
+	.rating .star.on:nth-child(3) { animation-delay: 0.85s; }
+	@keyframes starPop {
+		from { transform: scale(0) rotate(-140deg); opacity: 0; }
+		to { transform: scale(1) rotate(0deg); opacity: 1; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sky svg, .logo span, .button.playButton, .howto li, .levelTile, .info, .rating .star.on {
+			animation: none;
+		}
+		.sky svg { opacity: 0.4; bottom: auto; }
 	}
 	#controls .button {
 	    background: none repeat scroll 0 0 rgba(0, 0, 0, 0);
@@ -191,6 +430,9 @@
 	    line-height: 44px;
 	    text-shadow: 1px 0px #AAAAAA;
 	    width: 44px;
+	    min-width: 0;
+	    padding: 0;
+	    margin: 0;
 	    font-size: 30px;
 	    vertical-align: top;
 	}
@@ -203,9 +445,13 @@
 		box-shadow: none;
 		color: #FFCC00;
 		width: 44px;
+		min-width: 0;
+		padding: 0;
+		margin: 0;
 		height: 44px;
 		line-height: 44px;
 		vertical-align: top;
+		flex: none;
 	}
 	.soundIcon {
 		width: 30px;
@@ -236,11 +482,16 @@
 	#controls .soundButton.muted {
 		color: #C8C8C8;
 	}
-	/* In the menu: above the right corner of the list of levels */
+	/* In the menu it sits on the pale background, so it is green */
 	#menuPanel .soundButton {
-		position: absolute;
-		top: calc(5% - 22px);
-		right: 10%;
+		color: #3E9E36;
+	}
+	#menuPanel .soundButton.muted {
+		color: rgba(31, 77, 43, 0.35);
+	}
+	#menuPanel .soundIcon {
+		-webkit-filter: none;
+		filter: none;
 	}
 	#controls {
 	    position: absolute;
@@ -298,9 +549,18 @@
 </div>
 
 <div id="menuPanel" class="panel">
-	<div id="menu" class="info">
+	<div class="sky"></div>
+	<div class="column">
+		<div class="menuHead">
+			<canvas class="mascot" data-mood="idle" width="120" height="120"></canvas>
+			<div class="menuTitle">
+				<h2>Choose a level</h2>
+				<p id="progress"></p>
+			</div>
+			<button type="button" class="button soundButton" onclick="toggleSound()" aria-label="Sound"><svg class="soundIcon" viewBox="0 0 32 32" aria-hidden="true"><path class="speaker" d="M5 12h5l7-6v20l-7-6H5z"/><path class="waves" d="M21 12a5.5 5.5 0 0 1 0 8M24.5 8.5a10.5 10.5 0 0 1 0 15"/><path class="cross" d="M21.5 12.5l7 7M28.5 12.5l-7 7"/></svg></button>
+		</div>
+		<div id="menu"></div>
 	</div>
-	<button type="button" class="button soundButton" onclick="toggleSound()" aria-label="Sound"><svg class="soundIcon" viewBox="0 0 32 32" aria-hidden="true"><path class="speaker" d="M5 12h5l7-6v20l-7-6H5z"/><path class="waves" d="M21 12a5.5 5.5 0 0 1 0 8M24.5 8.5a10.5 10.5 0 0 1 0 15"/><path class="cross" d="M21.5 12.5l7 7M28.5 12.5l-7 7"/></svg></button>
 	<audio id="menuAudio" preload="auto">
 	  <source src="audio/menu_music.ogg" type="audio/ogg">
 	  <source src="audio/menu_music.mp3" type="audio/mpeg">
@@ -312,29 +572,44 @@
 </div>
 
 <div id="main" class="panel">
-	<div class="info">
-		<p> Drag the ball and get all the stars </p>
-		<button type="button" class="button" onclick="startGame()"> PLAY</button>
+	<div class="sky"></div>
+	<div class="column">
+		<h1 class="logo" aria-label="Bouncer"><span>B</span><span>o</span><span>u</span><span>n</span><span>c</span><span>e</span><span>r</span></h1>
+		<canvas id="heroCanvas" width="600" height="360"></canvas>
+		<p class="tagline">Fling Gota, the bouncy drop of jelly, and grab every star!</p>
+		<ol class="howto">
+			<li><b>Pull back</b> anywhere on the screen to aim.</li>
+			<li><b>Let go</b> to launch. The dotted line shows the way.</li>
+			<li><b>Grab every star</b> with three shots. Fewer shots, more stars.</li>
+		</ol>
+		<button type="button" class="button playButton" onclick="startGame()">PLAY</button>
 	</div>
 </div>
 
 <div id="passedLevel" class="panel" style="visibility:hidden">
+	<div class="sky"></div>
 	<div id="passedLevel_info" class="info">
+		<canvas class="mascot" data-mood="happy" width="168" height="168"></canvas>
 		<p> Well done! </p>
+		<div id="rating" class="rating"></div>
 		<button type="button" class="button sym" onclick="restartLevel()">*</button>
 		<button type="button" class="button sym" onclick="nextLevel()">j</button>
 	</div>
 </div>
 
 <div id="failedLevel" class="panel" style="display:none">
+	<div class="sky"></div>
 	<div class="info">
+		<canvas class="mascot" data-mood="sad" width="168" height="168"></canvas>
 		<p> You failed. Sucker... </p>
 		<button type="button" class="button sym" onclick="restartLevel()">J</button>
 	</div>
 </div>
 
 <div id="final" class="panel" style="display:none">
+	<div class="sky"></div>
 	<div class="info">
+		<canvas class="mascot" data-mood="happy" width="168" height="168"></canvas>
 		<p> You finished the game: want to play again? </p>
 		<button type="button" class="button" onclick="playAgain()"> PLAY</button>
 	</div>

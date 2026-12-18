@@ -784,45 +784,99 @@ function hidePanels() {
 	document.getElementById("final").style.display = 'none';
 }
 
+// The star of the menus, as an inline SVG so it is sharp at any size
+var SVG_NS = "http://www.w3.org/2000/svg";
+var STAR_PATH = "M12 2.2l3 6.3 6.9.9-5.1 4.8 1.3 6.8L12 17.7 5.9 21l1.3-6.8-5.1-4.8 6.9-.9z";
+var LOCK_PATH = "M6 12V8a6 6 0 0 1 12 0v4h1.5A1.5 1.5 0 0 1 21 13.5V26.5A1.5 1.5 0 0 1 19.5 28h-15A1.5 1.5 0 0 1 3 26.5V13.5A1.5 1.5 0 0 1 4.5 12zm3 0h6V8a3 3 0 0 0-6 0z";
+
+function svgIcon(path, viewBox, className) {
+	var svg = document.createElementNS(SVG_NS, "svg");
+	svg.setAttribute("viewBox", viewBox);
+	svg.setAttribute("class", className);
+	svg.setAttribute("aria-hidden", "true");
+	var shape = document.createElementNS(SVG_NS, "path");
+	shape.setAttribute("d", path);
+	svg.appendChild(shape);
+	return svg;
+}
+
+// MAX_BALLS stars, the first "score" of them lit
+function fillStars(container, score) {
+	while (container.firstChild)
+		container.removeChild(container.firstChild);
+	for (var i = 0; i < MAX_BALLS; i++)
+		container.appendChild(svgIcon(STAR_PATH, "0 0 24 24", i < score ? "star on" : "star"));
+}
+
+// Pale stars that drift up behind every screen
+function addSky() {
+	var skies = document.querySelectorAll(".sky");
+	for (var i = 0; i < skies.length; i++) {
+		for (var j = 0; j < 12; j++) {
+			var star = svgIcon(STAR_PATH, "0 0 24 24", "");
+			var size = 14 + ((j * 37 + i * 11) % 30);
+			star.style.width = size + "px";
+			star.style.height = size + "px";
+			star.style.left = ((j * 83 + i * 29) % 96) + "%";
+			star.style.animationDuration = (11 + (j * 7) % 9) + "s";
+			star.style.animationDelay = (-((j * 53 + i * 17) % 200) / 10) + "s";
+			skies[i].appendChild(star);
+		}
+	}
+}
+
+// Levels are numbered from 1 for the player; everywhere else they are indexes from 0
 function initMenu() {
 	stopLoop();
 	cancelDrag();
 
-	var initMenuDiv = document.getElementById("menu");
-	while (initMenuDiv.firstChild) {
-		initMenuDiv.removeChild(initMenuDiv.firstChild);
-	}
+	var grid = document.getElementById("menu");
+	while (grid.firstChild)
+		grid.removeChild(grid.firstChild);
 
-	var ul = null;
+	var total = 0;
 	for (var i = 0; i < Levels.length; i++) {
-		if ((i % 3) == 0) {
-			ul = document.createElement('ul');
-			ul.classList.add('mini_level');
-			initMenuDiv.appendChild(ul);
-		}
-		var li = document.createElement('li');
-		var p = document.createElement('p');
-		p.textContent = i;
-		li.appendChild(p);
+		var score = getScore(i);
+		total += score;
+
+		var tile = document.createElement('button');
+		tile.type = "button";
+		tile.className = "levelTile";
+		tile.style.animationDelay = (i * 0.025) + "s";
+
+		var number = document.createElement('span');
+		number.className = "num";
+		var stars = document.createElement('span');
+		stars.className = "stars";
 
 		if (isUnlocked(i)) {
+			number.textContent = i + 1;
+			fillStars(stars, score);
+			if (score > 0)
+				tile.classList.add('done');
+			tile.setAttribute("aria-label", "Level " + (i + 1) + ", " + score + " of " + MAX_BALLS + " stars");
 			(function (i) {
-				li.addEventListener('click', function(event) {
+				tile.addEventListener('click', function(event) {
 					event.preventDefault();
 					runLevel(i);
 				}, false);
 			}(i));
-
-			var score = getScore(i);
-			for (var j = 0; j < score; j++) {
-				var img = document.createElement('img');
-				img.src = "images/star_result_small.png";
-				li.appendChild(img);
-			}
-			li.classList.add('unlocked');
+		} else {
+			number.appendChild(svgIcon(LOCK_PATH, "0 0 24 29", "lock"));
+			fillStars(stars, 0);
+			tile.classList.add('locked');
+			tile.disabled = true;
+			tile.setAttribute("aria-label", "Level " + (i + 1) + ", locked");
 		}
-		ul.appendChild(li);
+		tile.appendChild(number);
+		tile.appendChild(stars);
+		grid.appendChild(tile);
 	}
+
+	var progress = document.getElementById("progress");
+	progress.textContent = "";
+	progress.appendChild(svgIcon(STAR_PATH, "0 0 24 24", "star on"));
+	progress.appendChild(document.createTextNode(" " + total + " of " + (Levels.length * MAX_BALLS) + " stars"));
 
 	document.getElementById("menuPanel").style.visibility = '';
 	playMusic();
@@ -921,7 +975,7 @@ function runLevel(Next_Level) {
 	LEVEL = Next_Level;
 	launchedBalls = 0;
 	stoppedSteps = 0;
-	document.getElementById("level").innerHTML = "Level: " + LEVEL;
+	document.getElementById("level").innerHTML = "Level: " + (LEVEL + 1);
 
 	createLevel(Levels[LEVEL]);
 	createBackground();
@@ -1237,7 +1291,7 @@ function deform(ctx, angle, along, across) {
 //   lookX, lookY            unit vector the eyes look at
 //   lean                    tilt in radians
 //   blink                   eyes closed
-//   mood                    "idle", "aim", "fly" or "happy"
+//   mood                    "idle", "aim", "fly", "happy" or "sad"
 function drawGota(ctx, x, y, look) {
 	var mood = look.mood || "idle";
 	var lookX = look.lookX || 0;
@@ -1322,11 +1376,212 @@ function drawGota(ctx, x, y, look) {
 	} else if (mood == "aim") {
 		ctx.arc(mx, my, 1.9, 0, Math.PI * 2);
 		ctx.fill();
+	} else if (mood == "sad") {
+		ctx.arc(mx, my + 5, 4.6, Math.PI * 1.2, Math.PI * 1.8);
+		ctx.stroke();
 	} else {
 		ctx.arc(mx, my - 3, 5, Math.PI * 0.2, Math.PI * 0.8);
 		ctx.stroke();
 	}
 	ctx.restore();
+}
+
+//////////////////////
+//////////////////////
+//
+// THE CHARACTER IN THE SCREENS
+//
+//////////////////////
+//////////////////////
+
+// Outside the levels the character is drawn on small canvases of index.html:
+// the scene of the start screen (#heroCanvas) and the mascots of the other
+// screens (canvas.mascot, with the mood in data-mood). One loop animates the
+// ones that are on screen; it does nothing while a level is being played.
+
+// A gold star for the scene of the start screen
+function drawStarShape(ctx, x, y, radius, rotation) {
+	ctx.save();
+	ctx.translate(x, y);
+	ctx.rotate(rotation);
+	ctx.beginPath();
+	for (var i = 0; i < 10; i++) {
+		var r = i % 2 ? radius * 0.48 : radius;
+		var a = -Math.PI / 2 + i * Math.PI / 5;
+		ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+	}
+	ctx.closePath();
+	var gold = ctx.createLinearGradient(0, -radius, 0, radius);
+	gold.addColorStop(0, "#FFE45C");
+	gold.addColorStop(1, "#FFB300");
+	ctx.fillStyle = gold;
+	ctx.lineJoin = 'round';
+	ctx.lineWidth = 2;
+	ctx.strokeStyle = "#C77800";
+	ctx.stroke();
+	ctx.fill();
+	ctx.restore();
+}
+
+// Start screen, 300 x 180: the character jumps from one side of a strip of
+// grass to the other and catches the star that floats in the middle, for ever
+const HERO_LOOP = 3.2;
+
+function drawHero(ctx, seconds) {
+	var loop = Math.floor(seconds / HERO_LOOP);
+	var p = seconds / HERO_LOOP - loop;
+	var from = loop % 2 ? 232 : 68;
+	var to = loop % 2 ? 68 : 232;
+	var direction = to > from ? 1 : -1;
+	var ground = 148;
+	var rest = ground - 30;
+	var starX = 150;
+	var starY = 44 + 4 * Math.sin(seconds * 3);
+
+	// Grass
+	ctx.fillStyle = "#8A6239";
+	roundedRect(ctx, 22, ground + 4, 256, 16, 8);
+	ctx.fill();
+	ctx.fillStyle = "#5FB12F";
+	roundedRect(ctx, 18, ground - 2, 264, 11, 5.5);
+	ctx.fill();
+
+	var x = from;
+	var y = rest;
+	var look = { lookX : direction * 0.8, lookY : -0.5, blink : blinking(0) };
+	var caught = false;
+
+	if (p < 0.24) {
+		// Waits, then crouches
+		var crouch = p > 0.16 ? (p - 0.16) / 0.08 : 0;
+		look.squash = 0.08 + 0.06 * Math.sin(seconds * 5) + 0.5 * crouch;
+		look.squashAngle = Math.PI / 2;
+		y += 9 * crouch;
+		if (crouch > 0)
+			look.mood = "aim";
+	} else if (p < 0.62) {
+		// Jumps over the star
+		var q = (p - 0.24) / 0.38;
+		x = from + (to - from) * q;
+		y = rest - 4 * 76 * q * (1 - q);
+		var vx = to - from;
+		var vy = -4 * 76 * (1 - 2 * q);
+		look.stretch = 0.2;
+		look.stretchAngle = Math.atan2(vy, vx);
+		look.lookX = direction;
+		look.lookY = vy < 0 ? -0.4 : 0.6;
+		caught = q > 0.5;
+		look.mood = caught ? "happy" : "fly";
+	} else {
+		// Lands and smiles
+		x = to;
+		var settle = Math.min(1, (p - 0.62) / 0.12);
+		look.squash = 0.6 * (1 - settle) * Math.cos(settle * Math.PI * 1.5) + 0.07;
+		look.squashAngle = Math.PI / 2;
+		y += 10 * Math.max(0, look.squash - 0.07);
+		caught = true;
+		look.mood = p < 0.9 ? "happy" : "idle";
+		look.lookX = -direction * 0.6;
+		look.lookY = 0;
+	}
+
+	// The star floats until it is caught, bursts, and a new one pops in for the next jump
+	if (!caught || p > 0.8) {
+		var grow = caught ? Math.min(1, (p - 0.8) / 0.1) : 1;
+		grow = grow + 0.35 * Math.sin(grow * Math.PI);
+		drawStarShape(ctx, starX, starY, 17 * grow, 0.12 * Math.sin(seconds * 2.2));
+	} else {
+		var since = p < 0.62 ? (p - 0.43) / 0.19 : 1;
+		if (since < 1) {
+			ctx.save();
+			ctx.strokeStyle = "rgba(255, 196, 0, " + (1 - since) + ")";
+			ctx.lineWidth = 3;
+			ctx.lineCap = 'round';
+			for (var i = 0; i < 8; i++) {
+				var a = i * Math.PI / 4;
+				ctx.beginPath();
+				ctx.moveTo(starX + Math.cos(a) * (10 + 22 * since), 44 + Math.sin(a) * (10 + 22 * since));
+				ctx.lineTo(starX + Math.cos(a) * (18 + 30 * since), 44 + Math.sin(a) * (18 + 30 * since));
+				ctx.stroke();
+			}
+			ctx.restore();
+		}
+	}
+
+	// Shadow, smaller the higher it is
+	var height = Math.max(0, rest - y) / 76;
+	ctx.fillStyle = "rgba(20, 60, 20, " + (0.22 - 0.12 * height) + ")";
+	ctx.beginPath();
+	ctx.ellipse(x, ground + 1, 26 - 10 * height, 5 - 2 * height, 0, 0, Math.PI * 2);
+	ctx.fill();
+
+	ctx.save();
+	ctx.translate(x, y);
+	ctx.scale(2, 2);
+	drawGota(ctx, 0, 0, look);
+	ctx.restore();
+}
+
+// A mascot, 60 x 60
+function drawMascot(ctx, mood, seconds) {
+	var look = { blink : blinking(700), squashAngle : Math.PI / 2 };
+	var y = 34;
+	if (mood == "happy") {
+		// Little jumps of joy
+		var jump = Math.abs(Math.sin(seconds * 4.2));
+		y -= 12 * jump;
+		look.squash = 0.25 * (1 - jump) * (1 - jump);
+		look.mood = "happy";
+	} else if (mood == "sad") {
+		look.squash = 0.2 + 0.03 * Math.sin(seconds * 2);
+		look.mood = "sad";
+		look.lookY = 1;
+		look.lookX = 0.3 * Math.sin(seconds * 0.9);
+		look.blink = false;
+	} else {
+		look.squash = 0.07 + 0.06 * Math.sin(seconds * 2.8);
+		look.lookX = Math.sin(seconds * 0.8);
+		look.lookY = 0.3 * Math.sin(seconds * 1.3);
+	}
+	ctx.save();
+	ctx.translate(30, y);
+	ctx.scale(1.45, 1.45);
+	drawGota(ctx, 0, 0, look);
+	ctx.restore();
+}
+
+function onScreen(element) {
+	if (element.offsetParent === null)
+		return false;
+	return getComputedStyle(element).visibility != "hidden";
+}
+
+var heroCanvas = document.getElementById("heroCanvas");
+var mascots = document.querySelectorAll("canvas.mascot");
+
+function screensFrame(time) {
+	requestFrame.call(window, screensFrame);
+	if (running)
+		return;
+	var seconds = time / 1000;
+	if (onScreen(heroCanvas)) {
+		var ctx = heroCanvas.getContext("2d");
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.clearRect(0, 0, heroCanvas.width, heroCanvas.height);
+		ctx.scale(heroCanvas.width / 300, heroCanvas.width / 300);
+		drawHero(ctx, seconds);
+		// The start screen covers the others
+		return;
+	}
+	for (var i = 0; i < mascots.length; i++) {
+		if (!onScreen(mascots[i]))
+			continue;
+		var c = mascots[i].getContext("2d");
+		c.setTransform(1, 0, 0, 1, 0, 0);
+		c.clearRect(0, 0, mascots[i].width, mascots[i].height);
+		c.scale(mascots[i].width / 60, mascots[i].width / 60);
+		drawMascot(c, mascots[i].getAttribute("data-mood"), seconds);
+	}
 }
 
 //////////////////////
@@ -1732,6 +1987,8 @@ function levelPassed() {
 	if (score > getScore(LEVEL))
 		setScore(LEVEL, score);
 
+	// The stars of this attempt
+	fillStars(document.getElementById("rating"), score);
 	document.getElementById("passedLevel").style.visibility = '';
 	document.getElementById("passedLevel_info").classList.add('info_move');
 }
@@ -1987,6 +2244,8 @@ window.addEventListener('orientationchange', function() {
 
 fitStage();
 loadImages();
+addSky();
+requestFrame.call(window, screensFrame);
 
 
 //////////////////////

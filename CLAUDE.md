@@ -72,6 +72,12 @@ The ball is "Gota", a drop of jelly drawn by `drawGota()` with canvas paths (no 
 
 The blocks are also drawn by code (`drawBlock()`), as a copy of the old `images/2.png`, so their faces can move. Unlike the character they rotate with their body. Moods, in order of priority: "ouch" (eyes shut, clenched teeth, for `OUCH_STEPS` after a hit, plus a jelly wobble), "dizzy" (spinning fast), "scared" (moving: big eyes and a scream) and "idle" (the original grin, breathing, blinking, eyes wandering). When a ball is moving, every block follows it with its eyes (`fastestBall()`). `animateBlock()` keeps the state per physics step, like `animateBall()`; `faceOffset` in the user data keeps the blocks out of sync with each other. Stars, walls and floors are still images.
 
+### The screens
+
+The start screen (`#main`), the level menu (`#menuPanel`) and the cards shown when a level is passed, failed or the game is finished are `.panel` elements of `index.html` that cover the whole window, styled and animated with CSS (keyframes at the end of the panel rules; `prefers-reduced-motion` turns them off). `addSky()` fills every `.sky` with drifting stars once at startup. The character appears in them on small canvases animated by one loop, `screensFrame()`, which only draws the canvases that are on screen and does nothing while a level is running: `drawHero()` is the scene of the start screen (`#heroCanvas`, the character jumping over a star) and `drawMascot()` draws every `canvas.mascot` with the mood in its `data-mood` (`idle`, `happy`, `sad`). Stars and the padlock of locked levels are inline SVG built by `svgIcon()`; `fillStars()` draws a rating of three. `initMenu()` rebuilds the grid of `.levelTile` buttons each time the menu is shown.
+
+Levels are numbered from 1 for the player (menu tiles and the `Level:` label of the bar) but are indexes from 0 everywhere in the code, in `localStorage` and in this file.
+
 ### Audio
 
 Browsers, iPhone in particular, only allow sound to start from a touch or click. `unlockAudio()` runs on every one of them: it resumes the Web Audio context used for the star sound and starts the menu music if it is wanted (`musicWanted`). The music plays only while the menu is shown.
@@ -86,4 +92,5 @@ The speaker button (`.soundButton`, an inline SVG that appears twice in `index.h
 
 - `scripts/game copy.js` is an older copy of the game script and is not loaded by anything; edit `scripts/game.js`.
 - `images/emotion.png` and `images/2.png` were the ball and the block before they were drawn by code; they are still loaded or listed for offline use but the game does not draw them.
+- `images/star_result_small.png` was the star of the old level menu; the menus now use inline SVG.
 - `new_menu_music.mp3` (repo root) is an empty file; `css/animate.css` and `audio/ouch.mp3` are not used by the page.

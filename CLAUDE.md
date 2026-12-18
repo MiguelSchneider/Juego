@@ -70,7 +70,7 @@ The ball is "Gota", a drop of jelly drawn by `drawGota()` with canvas paths (no 
 
 ### The blocks
 
-The blocks are also drawn by code (`drawBlock()`), as a copy of the old `images/2.png`, so their faces can move. Unlike the character they rotate with their body. Moods, in order of priority: "ouch" (eyes shut, clenched teeth, for `OUCH_STEPS` after a hit, plus a jelly wobble), "dizzy" (spinning fast), "scared" (moving: big eyes and a scream) and "idle" (the original grin, breathing, blinking, eyes wandering). When a ball is moving, every block follows it with its eyes (`fastestBall()`). `animateBlock()` keeps the state per physics step, like `animateBall()`; `faceOffset` in the user data keeps the blocks out of sync with each other. Stars, walls and floors are still images.
+The blocks are also drawn by code (`drawBlock()`), as a copy of the old `images/2.png`, so their faces can move. Unlike the character they rotate with their body. Moods, in order of priority: "ouch" (eyes shut, clenched teeth, for `OUCH_STEPS` after a hit, plus a jelly wobble), "dizzy" (spinning fast), "scared" (moving: big eyes and a scream) and "idle" (the original grin, breathing, blinking, eyes wandering). When a ball is moving, every block follows it with its eyes (`fastestBall()`). `animateBlock()` keeps the state per physics step, like `animateBall()`; `faceOffset` in the user data keeps the blocks out of sync with each other. Stars, walls and floors are drawn by code too (`drawStar()`, `drawWallTile()`, `drawFloorTile()`, copies of the old images), so nothing in a level is a bitmap and everything is sharp at any size.
 
 ### The bar
 
@@ -95,6 +95,6 @@ The speaker button (`.soundButton`, an inline SVG that appears twice in `index.h
 ## Leftovers to be aware of
 
 - `scripts/game copy.js` is an older copy of the game script and is not loaded by anything; edit `scripts/game.js`.
-- `images/emotion.png` and `images/2.png` were the ball and the block before they were drawn by code; they are still loaded or listed for offline use but the game does not draw them.
+- `images/emotion.png`, `images/2.png`, `images/1.png`, `images/3.png` and `images/3.1_30x30.png` were the ball, the block, the wall, the star and the floor before they were drawn by code; they are still loaded or listed for offline use but the game does not draw them.
 - `images/star_result_small.png` was the star of the old level menu; the menus now use inline SVG.
 - `new_menu_music.mp3` (repo root) is an empty file; `css/animate.css` and `audio/ouch.mp3` are not used by the page.

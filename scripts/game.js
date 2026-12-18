@@ -656,6 +656,102 @@ function drawClouds(ctx) {
 	}
 }
 
+// Walls, floors and stars are drawn by code, after the old images, so they
+// are sharp at any size. All three are drawn in a tile of 30 x 30 at (0, 0).
+function polygon(ctx, points, colour) {
+	ctx.fillStyle = colour;
+	ctx.beginPath();
+	for (var i = 0; i < points.length; i += 2)
+		ctx.lineTo(points[i], points[i + 1]);
+	ctx.closePath();
+	ctx.fill();
+}
+
+function drawWallTile(ctx) {
+	ctx.fillStyle = "#6E4E28";
+	roundedRect(ctx, 0, 0, 30, 30, 3.5);
+	ctx.fill();
+	var earth = ctx.createLinearGradient(0, 0, 0, 30);
+	earth.addColorStop(0, "#9A7646");
+	earth.addColorStop(1, "#856238");
+	ctx.fillStyle = earth;
+	roundedRect(ctx, 1, 1, 28, 28, 3);
+	ctx.fill();
+	// A big pale stone, a dark pebble and two specks
+	polygon(ctx, [12.5, 4, 27, 11, 21.5, 20, 12.5, 19], "#7C5A30");
+	polygon(ctx, [11.5, 3.5, 26, 10.5, 20.5, 19.5, 11.5, 18.5], "#B08C5C");
+	polygon(ctx, [5, 20.5, 8, 20, 9.5, 23.5, 8, 26.5, 5.5, 25.5, 4.5, 23], "#5E3F1C");
+	polygon(ctx, [5, 5, 6.8, 5.4, 7, 9, 5.6, 8.6], "#AE8A5A");
+	polygon(ctx, [23, 22.5, 25, 22.5, 26.5, 25, 24.5, 25.5], "#AE8A5A");
+}
+
+function drawFloorTile(ctx) {
+	ctx.fillStyle = "#6A4826";
+	roundedRect(ctx, 0, 0, 30, 30, 3.5);
+	ctx.fill();
+	ctx.fillStyle = "#8F6840";
+	roundedRect(ctx, 1, 1, 28, 28, 3);
+	ctx.fill();
+	polygon(ctx, [12, 12.5, 22.5, 16, 13.5, 20.5], "#6F4A22");
+	polygon(ctx, [4.5, 10, 6.5, 9.5, 5.8, 13.5, 4.2, 13], "#7A5530");
+	polygon(ctx, [4.5, 23.5, 8.5, 23, 9, 25, 5, 25.8], "#A8845A");
+	polygon(ctx, [23.5, 22.5, 26.5, 22, 27, 26, 22.5, 27], "#A8845A");
+	polygon(ctx, [21, 5.5, 23.2, 5, 23.4, 8.6, 21.4, 9], "#A8845A");
+	// Grass on top, dripping down
+	ctx.save();
+	roundedRect(ctx, 0, 0, 30, 30, 3.5);
+	ctx.clip();
+	ctx.fillStyle = "#4F9A1C";
+	ctx.beginPath();
+	ctx.moveTo(0, 0);
+	ctx.lineTo(30, 0);
+	ctx.lineTo(30, 9.5);
+	ctx.quadraticCurveTo(27.5, 13.5, 25.5, 8.5);
+	ctx.quadraticCurveTo(23.5, 4, 21, 7.5);
+	ctx.quadraticCurveTo(19, 12.5, 16.5, 6.5);
+	ctx.quadraticCurveTo(15, 3.5, 12.5, 8.5);
+	ctx.quadraticCurveTo(10, 13.5, 7.5, 6.5);
+	ctx.quadraticCurveTo(5.5, 3, 3.5, 7.5);
+	ctx.quadraticCurveTo(1.5, 11, 0, 8.5);
+	ctx.closePath();
+	ctx.fill();
+	ctx.translate(0, -1.4);
+	ctx.fillStyle = "#74C02C";
+	ctx.fill();
+	ctx.restore();
+}
+
+// The star, centred on (0, 0): orange with a white rim, like a sticker
+function drawStar(ctx) {
+	ctx.beginPath();
+	for (var i = 0; i < 10; i++) {
+		var r = i % 2 ? 5.6 : 11.6;
+		var a = -Math.PI / 2 + i * Math.PI / 5;
+		ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r + 0.8);
+	}
+	ctx.closePath();
+	ctx.lineJoin = 'round';
+	ctx.strokeStyle = "rgba(120, 90, 40, 0.3)";
+	ctx.lineWidth = 6;
+	ctx.stroke();
+	ctx.strokeStyle = "#FFFFFF";
+	ctx.lineWidth = 4.6;
+	ctx.stroke();
+	var gold = ctx.createLinearGradient(0, -11, 0, 12);
+	gold.addColorStop(0, "#FFCB1F");
+	gold.addColorStop(1, "#F28A00");
+	ctx.fillStyle = gold;
+	ctx.strokeStyle = "#F09A00";
+	ctx.lineWidth = 1.6;
+	ctx.stroke();
+	ctx.fill();
+	// A glint
+	ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+	ctx.beginPath();
+	ctx.ellipse(-3.4, -2.6, 2.6, 1.3, -0.9, 0, Math.PI * 2);
+	ctx.fill();
+}
+
 // Walls and floors do not move: they are painted once per level on their own canvas
 function createBackground() {
 	drawScenery(backgroundContext);
@@ -664,7 +760,7 @@ function createBackground() {
 	ctx.clearRect(0, 0, WIDTH, HEIGHT);
 	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
 		var data = b.GetUserData();
-		if (data && data.group == "background" && imageReady(data.imgObj)) {
+		if (data && data.group == "background") {
 			var x = (data.bodysize[0] - data.bodysize[2]) * SCALE;
 			var y = (data.bodysize[1] - data.bodysize[3]) * SCALE;
 			// A soft shadow under each tile lifts it off the scenery
@@ -674,10 +770,16 @@ function createBackground() {
 	}
 	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
 		var data = b.GetUserData();
-		if (data && data.group == "background" && imageReady(data.imgObj)) {
+		if (data && data.group == "background") {
 			var x = (data.bodysize[0] - data.bodysize[2]) * SCALE;
 			var y = (data.bodysize[1] - data.bodysize[3]) * SCALE;
-			ctx.drawImage(data.imgObj, x, y, data.imgsize, data.imgsize);
+			ctx.save();
+			ctx.translate(x, y);
+			if (data.type == "floor")
+				drawFloorTile(ctx);
+			else
+				drawWallTile(ctx);
+			ctx.restore();
 		}
 	}
 }
@@ -1304,14 +1406,13 @@ function draw() {
 			drawBlock(b, data, watched);
 			continue;
 		}
-		var img = data.group == "object" ? data.imgObj : null;
-		if (!imageReady(img))
+		if (data.type != "star")
 			continue;
 
 		context.save();
 		context.translate(position.x * SCALE, position.y * SCALE);
 		context.rotate(b.GetAngle());
-		context.drawImage(img, -15, -15, 30, 30);
+		drawStar(context);
 		context.restore();
 	}
 }

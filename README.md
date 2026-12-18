@@ -8,8 +8,9 @@ It is made for a mobile phone held upright. Open the link in your phone's browse
 
 ## How to play
 
-- Drag your finger anywhere on the screen. A line shows the direction and strength of the shot, measured from the faded ball that marks the launch point.
-- Lift your finger to launch the ball. The longer the line, the faster the ball.
+- The ball is launched with a slingshot, from the ring with the faded ball. Put your finger anywhere on the screen and pull back, away from where you want the ball to go: you do not need to touch the ball.
+- While you pull, the rubber band stretches and a dotted line shows the path the ball will follow. The further you pull, the faster the ball.
+- Lift your finger to launch. To cancel a shot, bring the finger back to where it started before lifting it.
 - A star is collected when a ball touches it. Collect every star to pass the level.
 - You have three balls per level. The fewer you use, the better the rating: three stars with the first ball, two with the second, one with the third.
 - The level is lost when the three balls have been launched, everything has stopped moving and stars remain. Use the restart button at the top to try again, or the menu button to choose another level.

@@ -29,8 +29,26 @@ const SCALE = 30;
 
 const MAX_BALLS = 3;
 
-// Launch speed per pixel of drag
-const VELOCITY_FACTOR = 0.1;
+// Slingshot. The finger pulls back anywhere on the screen: what counts is how
+// far it travels from where it went down, not where that was. A pull of MAX_PULL
+// canvas pixels or more launches at MAX_LAUNCH_SPEED; one shorter than MIN_PULL
+// launches nothing, which is how a shot is cancelled.
+const MAX_PULL = 150;
+const MIN_PULL = 10;
+const MAX_LAUNCH_SPEED = 30;
+
+// How far the ball is drawn pulled back at full stretch, in canvas pixels.
+// Much less than the pull of the finger, so it fits next to a wall.
+const MAX_STRETCH = 48;
+// Distance from the launch point to each end of the rubber band
+const SLING_RADIUS = 17;
+
+// The dotted line shows this many physics steps of the flight, or less if it
+// reaches a wall or a block first
+const PREVIEW_STEPS = 45;
+const PREVIEW_DOT_EVERY = 3;
+
+const GRAVITY = 20;
 
 // How long everything must stay still before the level counts as failed
 const STOPPED_STEPS_TO_FAIL = FPS / 2;
@@ -62,7 +80,9 @@ var ball={
 	CenterY:null
 }
 
-// Aim point while dragging, in canvas pixels
+// While dragging, in canvas pixels: where the finger went down and where it is
+var dragStartX = null;
+var dragStartY = null;
 var posXf = null;
 var posYf = null;
 
@@ -255,12 +275,12 @@ const Levels = new Array (
 		 [1, 1, 0, 0, 1, 0, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 0, 0, 3, 2, 3, 1], 
 		 [1, 0, 0, 0, 0, 0, 2, 2, 2, 1], 
-		 [1, 0, 0, 0, 0, 0, 2, 3, 2, 1], 
+		 [1, 0, 0, -1, 0, 0, 2, 3, 2, 1], 
 		 [1, 0, 0, 0, 0, 0, 2, 1, 1, 1], 
 		 [1, 0, 0, 0, 0, 0, 1, 1, 1, 1], 
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
-		 [1, 0, -1, 0, 0,0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 4, 4, 4, 4, 4, 4, 4, 1, 1]
 		],
 		// 10: Columns
@@ -563,7 +583,16 @@ function createBackground() {
 		}
 	}
 
-	// Mark where the ball is launched from
+	// Mark where the ball is launched from: the ring of the slingshot and a faded ball
+	if (ball.CenterX !== null) {
+		ctx.save();
+		ctx.strokeStyle = "rgba(90, 50, 16, 0.55)";
+		ctx.lineWidth = 3;
+		ctx.beginPath();
+		ctx.arc(ball.CenterX * SCALE, ball.CenterY * SCALE, SLING_RADIUS, 0, Math.PI * 2);
+		ctx.stroke();
+		ctx.restore();
+	}
 	if (imageReady(ballImage) && ball.CenterX !== null) {
 		ctx.save();
 		ctx.globalAlpha = 0.4;
@@ -858,7 +887,7 @@ function createLevel(level) {
 	}
 
 	// A new world for every level: nothing of the previous one is left behind
-	world = new b2World(new b2Vec2(0, 20), true);
+	world = new b2World(new b2Vec2(0, GRAVITY), true);
 	if (debug)
 		world.SetDebugDraw(debugDraw);
 
@@ -1101,16 +1130,7 @@ function draw() {
 	else
 		context.drawImage(backgroundCanvas, 0, 0);
 
-	// Draw the guide
-	if (posXf !== null) {
-		context.strokeStyle = "#333333";
-		context.lineWidth = 2;
-		context.lineCap = 'round';
-		context.beginPath();
-		context.moveTo(ball.CenterX * SCALE, ball.CenterY * SCALE);
-		context.lineTo(posXf, posYf);
-		context.stroke();
-	}
+	drawSling();
 
 	if (debug)
 		return;
@@ -1134,6 +1154,94 @@ function draw() {
 		context.drawImage(img, -15, -15, 30, 30);
 		context.restore();
 	}
+}
+
+// The stretched slingshot and the dotted line of the flight, while dragging
+function drawSling() {
+	var shot = launchVelocity();
+	if (!shot)
+		return;
+
+	var cx = ball.CenterX * SCALE;
+	var cy = ball.CenterY * SCALE;
+	var speed = Math.sqrt(shot.x * shot.x + shot.y * shot.y);
+	// Unit vector of the launch, and its perpendicular
+	var ux = shot.x / speed;
+	var uy = shot.y / speed;
+	var px = -uy;
+	var py = ux;
+
+	// The ball goes back, away from where it will fly
+	var stretch = shot.power * MAX_STRETCH;
+	var bx = cx - ux * stretch;
+	var by = cy - uy * stretch;
+
+	// Dotted line: the same arithmetic as Box2D (speed first, then position)
+	var x = ball.CenterX;
+	var y = ball.CenterY;
+	var vx = shot.x;
+	var vy = shot.y;
+	var obstacles = solidBodies();
+	context.save();
+	context.lineWidth = 1;
+	context.strokeStyle = "rgba(60, 60, 60, 0.7)";
+	for (var i = 1; i <= PREVIEW_STEPS; i++) {
+		vy += GRAVITY * STEP;
+		x += vx * STEP;
+		y += vy * STEP;
+		if (hitsSolid(obstacles, x, y))
+			break;
+		if (i % PREVIEW_DOT_EVERY == 0) {
+			var radius = 4.2 - 2.2 * i / PREVIEW_STEPS;
+			context.fillStyle = "rgba(255, 255, 255, " + (0.95 - 0.5 * i / PREVIEW_STEPS) + ")";
+			context.beginPath();
+			context.arc(x * SCALE, y * SCALE, radius, 0, Math.PI * 2);
+			context.fill();
+			context.stroke();
+		}
+	}
+	context.restore();
+
+	// Rubber band: from both sides of the ring to the back of the ball.
+	// It gets thinner as it stretches.
+	context.save();
+	context.strokeStyle = "#5A3210";
+	context.lineWidth = 4.5 - 2 * shot.power;
+	context.lineCap = 'round';
+	context.lineJoin = 'round';
+	context.beginPath();
+	context.moveTo(cx + px * SLING_RADIUS, cy + py * SLING_RADIUS);
+	context.lineTo(bx - ux * 15, by - uy * 15);
+	context.lineTo(cx - px * SLING_RADIUS, cy - py * SLING_RADIUS);
+	context.stroke();
+	context.restore();
+
+	if (!debug && imageReady(ballImage))
+		context.drawImage(ballImage, bx - 15, by - 15, 30, 30);
+}
+
+// Centres (in tiles) of everything a ball bounces on: walls, floors and blocks
+function solidBodies() {
+	var list = [];
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (data && (data.type == "wall" || data.type == "floor" || data.type == "block"))
+			list.push(b.GetPosition());
+	}
+	return list;
+}
+
+// Does a ball centred at (x, y) touch one of them, or leave the level?
+function hitsSolid(list, x, y) {
+	if (x < 0 || y < 0 || x > canvasDebug.width / SCALE || y > canvasDebug.height / SCALE)
+		return true;
+	for (var i = 0; i < list.length; i++) {
+		var dx = Math.max(Math.abs(x - list[i].x) - 0.5, 0);
+		var dy = Math.max(Math.abs(y - list[i].y) - 0.5, 0);
+		if (dx * dx + dy * dy < 0.25)
+			return true;
+	}
+	return false;
 }
 
 function levelPassed() {
@@ -1176,28 +1284,65 @@ function canLaunch() {
 }
 
 // From a position of the page to the pixels of the canvas, whatever its size on screen
-function setAim(clientX, clientY) {
+function canvasPoint(clientX, clientY) {
 	var rect = canvasDebug.getBoundingClientRect();
 	if (!rect.width || !rect.height)
+		return null;
+	return {
+		x : (clientX - rect.left) * canvasDebug.width / rect.width,
+		y : (clientY - rect.top) * canvasDebug.height / rect.height
+	};
+}
+
+// Where the drag starts
+function setDragStart(clientX, clientY) {
+	var point = canvasPoint(clientX, clientY);
+	dragStartX = point ? point.x : null;
+	dragStartY = point ? point.y : null;
+}
+
+// Where the finger is now
+function setAim(clientX, clientY) {
+	var point = canvasPoint(clientX, clientY);
+	if (!point)
 		return;
-	posXf = (clientX - rect.left) * canvasDebug.width / rect.width;
-	posYf = (clientY - rect.top) * canvasDebug.height / rect.height;
+	posXf = point.x;
+	posYf = point.y;
+}
+
+// The shot the current drag would give: velocity in tiles per second and
+// power from 0 to 1. Null when there is no drag or it is too short.
+// The ball flies opposite to the pull, as with a slingshot.
+function launchVelocity() {
+	if (dragStartX === null || posXf === null)
+		return null;
+	var dx = dragStartX - posXf;
+	var dy = dragStartY - posYf;
+	var pull = Math.sqrt(dx * dx + dy * dy);
+	if (pull < MIN_PULL)
+		return null;
+	var power = Math.min(pull, MAX_PULL) / MAX_PULL;
+	return {
+		x : dx / pull * power * MAX_LAUNCH_SPEED,
+		y : dy / pull * power * MAX_LAUNCH_SPEED,
+		power : power
+	};
 }
 
 function cancelDrag() {
 	dragActive = false;
 	dragStarted = false;
 	dragTouchId = null;
+	dragStartX = null;
+	dragStartY = null;
 	posXf = null;
 	posYf = null;
 	window.removeEventListener('mousemove', mouseMove, false);
 	window.removeEventListener('mouseup', mouseUp, false);
 }
 
-function launchBall() {
-	var difX = posXf - ball.CenterX * SCALE;
-	var difY = posYf - ball.CenterY * SCALE;
-
+// vx, vy: velocity in tiles per second
+function launchBall(vx, vy) {
 	var ballDef = new b2BodyDef;
 	ballDef.type = b2Body.b2_dynamicBody;
 	ballDef.position.Set(ball.CenterX, ball.CenterY);
@@ -1216,7 +1361,7 @@ function launchBall() {
 
 	var newBall = world.CreateBody(ballDef);
 	newBall.CreateFixture(fixture);
-	newBall.SetLinearVelocity(new b2Vec2(difX * VELOCITY_FACTOR, difY * VELOCITY_FACTOR));
+	newBall.SetLinearVelocity(new b2Vec2(vx, vy));
 
 	launchedBalls++;
 	stoppedSteps = 0;
@@ -1224,9 +1369,9 @@ function launchBall() {
 }
 
 function endDrag() {
-	var launch = dragActive && dragStarted && posXf !== null && canLaunch();
-	if (launch)
-		launchBall();
+	var shot = dragActive && dragStarted && canLaunch() ? launchVelocity() : null;
+	if (shot)
+		launchBall(shot.x, shot.y);
 	cancelDrag();
 }
 
@@ -1245,6 +1390,7 @@ function touchStart(e) {
 	dragActive = true;
 	dragStarted = false;
 	dragTouchId = e.changedTouches[0].identifier;
+	setDragStart(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
 }
 
 function touchMove(e) {
@@ -1277,6 +1423,7 @@ function mouseDown(e) {
 		return;
 	dragActive = true;
 	dragStarted = false;
+	setDragStart(e.clientX, e.clientY);
 	// The drag goes on, and can end, outside the canvas
 	window.addEventListener('mousemove', mouseMove, false);
 	window.addEventListener('mouseup', mouseUp, false);

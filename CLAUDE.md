@@ -43,7 +43,7 @@ All game code is in `scripts/game.js`, loaded at the end of `index.html`; everyt
 
 Codes above 0 index into `gameObjects` as `code - 1`, so the order of `gameObjects` is tied to the level data. Each body carries a copy of its `gameObjects` entry as user data, which is what `step()` and `draw()` read (`type`, `group`, `imgObj`).
 
-One tile is 1 Box2D unit and 30 px (`SCALE`). The canvas is 300×480 px. The launch point is the top-left corner of the `-1` cell, not its centre: the marker, the aim line and the new ball all use `(col * 30, row * 30)`.
+One tile is 1 Box2D unit and 30 px (`SCALE`). The canvas is 300×480 px. The launch point is the top-left corner of the `-1` cell, not its centre: the marker, the slingshot and the new ball all use `(col * 30, row * 30)`.
 
 ### Flow
 
@@ -52,7 +52,9 @@ One tile is 1 Box2D unit and 30 px (`SCALE`). The canvas is 300×480 px. The lau
 - `step()` collects stars touched by a ball (they are destroyed after the body list has been walked), then decides the outcome: no stars left calls `levelPassed()`; all `MAX_BALLS` (3) launched and nothing moving for half a second calls `levelFailed()`. Both stop the loop and show a panel.
 - "Nothing moving" is measured by displacement (`REST_DISTANCE`), not velocity, and `slowDown()` damps slow bounces and slow rolling. Both exist because Box2D leaves bodies hopping on the bouncy walls or rolling indefinitely, which made levels never end. Keep them in mind before changing restitution, gravity or the step.
 
-Input: touch and mouse handlers on the canvas. A drag anywhere shows the aim line from the launch point to the pointer; on release a ball is created at the launch point with velocity proportional to that vector. A tap or click without movement does nothing, and nothing can be launched once the three balls are used. `setAim()` converts page coordinates to canvas pixels, which is required because the canvas is scaled by CSS.
+Input: touch and mouse handlers on the canvas. The launch is a slingshot that is pulled anywhere on the screen: the shot depends on the vector from where the finger went down (`dragStartX/Y`) to where it is (`posXf/posYf`), not on where the launch point is, because most launch points are two tiles from a wall and there is no room to pull back from the ball itself. `launchVelocity()` turns that drag into a velocity opposite to the pull, up to `MAX_LAUNCH_SPEED` (30 tiles/s) at `MAX_PULL` canvas pixels; below `MIN_PULL` it returns null and nothing is launched (a tap, or a cancelled shot). On release `launchBall(vx, vy)` creates the ball at the launch point. Nothing can be launched once the three balls are used. `canvasPoint()` converts page coordinates to canvas pixels, which is required because the canvas is scaled by CSS.
+
+While dragging, `drawSling()` draws the ball pulled back (by at most `MAX_STRETCH` pixels, far less than the finger moves), the rubber band from the ring at the launch point, and a dotted preview of the flight. The preview repeats Box2D's integration (`v += g·dt`, then `x += v·dt`) for `PREVIEW_STEPS` steps and stops at the first wall, floor or block. All 20 levels were checked by simulation to be winnable with `MAX_LAUNCH_SPEED` = 30; lowering it can make levels impossible (level 6 needs about 25, level 9 needs 30).
 
 ### Layout
 
@@ -60,7 +62,7 @@ Input: touch and mouse handlers on the canvas. A drag anywhere shows the aim lin
 
 ### Rendering
 
-Static tiles (`group: "background"`) are not redrawn per frame: `createBackground()` paints them and the faded launch marker once per level on an offscreen canvas. Each frame `draw()` copies that canvas, then draws the aim line and the dynamic bodies (`group: "object"` and the balls) at their Box2D position and angle. Images are loaded once at startup by `loadImages()`.
+Static tiles (`group: "background"`) are not redrawn per frame: `createBackground()` paints them and the launch marker (the ring of the slingshot and a faded ball) once per level on an offscreen canvas. Each frame `draw()` copies that canvas, then draws the slingshot and its dotted preview (`drawSling()`) and the dynamic bodies (`group: "object"` and the balls) at their Box2D position and angle. Images are loaded once at startup by `loadImages()`.
 
 ### Audio
 

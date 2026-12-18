@@ -22,13 +22,15 @@ Offline play is provided by the service worker `sw.js`, which stores every file 
 
 Set `debug = true` at the top of `scripts/game.js` to draw Box2D debug shapes instead of sprites.
 
+`unlockAllLevels` (also at the top of `scripts/game.js`) is `true` while the levels are being developed: every level can be opened from the menu. Set it to `false` for release, so a level needs the previous one to be passed.
+
 ## Architecture
 
 All game code is in `scripts/game.js`, loaded at the end of `index.html`; everything is a global. `index.html` holds the CSS, the overlay panels (menu, intro, passed, failed, final) and inline `onclick` handlers that call the globals `startGame`, `restartLevel`, `nextLevel`, `playAgain` and `initMenu`.
 
 ### Levels and tiles
 
-`Levels` is an array of 16-row × 10-column grids. Cell codes:
+`Levels` is an array of 16-row × 10-column grids. Levels 10 to 19 were checked with a simulation to be winnable; when designing a level keep the border closed (a ball that leaves the world never stops and the level never ends), leave the three cells up and left of the `-1` cell empty (the ball is centred on that cell's corner), put something under every star (they fall), and remember a ball is exactly one tile wide, so it does not fit through a one-tile gap. Cell codes:
 
 | Code | Meaning |
 |---|---|
@@ -66,7 +68,7 @@ Browsers, iPhone in particular, only allow sound to start from a touch or click.
 
 ### Progress
 
-`localStorage[levelIndex]` holds the best star rating of a completed level (3 if won with the first ball, 1 with the third). Access goes through `getScore()`/`setScore()`. A level is playable if it is level 0, has a score, or the previous level has one.
+`localStorage[levelIndex]` holds the best star rating of a completed level (3 if won with the first ball, 1 with the third). Access goes through `getScore()`/`setScore()`. A level is playable if it is level 0, has a score, or the previous level has one. `unlockAllLevels` overrides this (see Running).
 
 ## Leftovers to be aware of
 

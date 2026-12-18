@@ -54,7 +54,7 @@ One tile is 1 Box2D unit and 30 px (`SCALE`). The canvas is 300×480 px. The lau
 
 Input: touch and mouse handlers on the canvas. The launch is a slingshot that is pulled anywhere on the screen: the shot depends on the vector from where the finger went down (`dragStartX/Y`) to where it is (`posXf/posYf`), not on where the launch point is. Players tend to grab the ball itself anyway, so two things go together: every launch point is at least 3 tiles (90 px) from every edge of the canvas (column 3 to 7, row 3 to 13 for the `-1` cell), and `MAX_PULL` (80 px) is shorter than that, so full power can be reached in any direction before the finger leaves the screen. Keep both when adding levels or tuning the pull. `launchVelocity()` turns that drag into a velocity opposite to the pull, up to `MAX_LAUNCH_SPEED` (30 tiles/s) at `MAX_PULL` canvas pixels; below `MIN_PULL` it returns null and nothing is launched (a tap, or a cancelled shot). On release `launchBall(vx, vy)` creates the ball at the launch point. Nothing can be launched once the three balls are used. `canvasPoint()` converts page coordinates to canvas pixels, which is required because the canvas is scaled by CSS.
 
-The mechanic is a slingshot but it is deliberately not drawn as one (the owner did not want a picture of a slingshot): the launcher is abstract and drawn every frame with canvas paths, no images. `drawPad()` draws a glowing pad with a ring that breathes at the launch point; at rest (`drawLauncherAtRest()`) the next ball waits on it while there are balls left. While dragging, `drawSling()` draws the ball pulled back (by at most `MAX_STRETCH` pixels, far less than the finger moves), an elastic strand in the ball's colour from the pad to the ball, the ring of the pad filling up with the power, and a dotted preview of the flight. Strand and ring go from yellow to orange with the power (`powerColour()`). The preview repeats Box2D's integration (`v += g·dt`, then `x += v·dt`) for `PREVIEW_STEPS` steps and stops at the first wall, floor or block. All 20 levels were checked by simulation to be winnable with `MAX_LAUNCH_SPEED` = 30; lowering it can make levels impossible (level 6 needs about 25, level 9 needs 30).
+The mechanic is a slingshot but it is deliberately not drawn as one (the owner did not want a picture of a slingshot): the launcher is abstract and drawn every frame with canvas paths, no images. `drawPad()` draws a glowing pad with a ring that breathes at the launch point; at rest (`drawLauncherAtRest()`) the next ball waits on it, breathing, while there are balls left. While dragging, `drawSling()` draws the ball pulled back (by at most `MAX_STRETCH` pixels, far less than the finger moves), an elastic strand in the ball's colour from the pad to the ball, the ring of the pad filling up with the power, and a dotted preview of the flight. Strand and ring go from yellow to orange with the power (`powerColour()`). The preview repeats Box2D's integration (`v += g·dt`, then `x += v·dt`) for `PREVIEW_STEPS` steps and stops at the first wall, floor or block. All 20 levels were checked by simulation to be winnable with `MAX_LAUNCH_SPEED` = 30; lowering it can make levels impossible (level 6 needs about 25, level 9 needs 30).
 
 ### Layout
 
@@ -63,6 +63,10 @@ The mechanic is a slingshot but it is deliberately not drawn as one (the owner d
 ### Rendering
 
 Static tiles (`group: "background"`) are not redrawn per frame: `createBackground()` paints them once per level on an offscreen canvas. Each frame `draw()` copies that canvas, then draws the slingshot and its dotted preview (`drawSling()`) and the dynamic bodies (`group: "object"` and the balls) at their Box2D position and angle. Images are loaded once at startup by `loadImages()`.
+
+### The character
+
+The ball is "Gota", a drop of jelly drawn by `drawGota()` with canvas paths (no image, no sprite sheet). For Box2D it is still a circle of half a tile that rolls; the drawing does not rotate with the body, it deforms: it stretches along its velocity when it flies, squashes on a bounce, leans a little when it rolls, blinks, and smiles for `HAPPY_STEPS` after collecting a star. `animateBall()` runs once per physics step for every ball and keeps that state in the body's user data (a bounce is a change of velocity above `BOUNCE_HIT` that gravity does not explain); `drawBall()` picks the face. The same function draws the ball waiting on the pad, the ball being pulled back, and the balls-left counter in the bar (`showBalls()`, small canvases).
 
 ### Audio
 
@@ -77,4 +81,5 @@ The speaker button (`.soundButton`, an inline SVG that appears twice in `index.h
 ## Leftovers to be aware of
 
 - `scripts/game copy.js` is an older copy of the game script and is not loaded by anything; edit `scripts/game.js`.
+- `images/emotion.png` was the ball before the character was drawn by code; it is still in the offline lists but the game does not draw it.
 - `new_menu_music.mp3` (repo root) is an empty file; `css/animate.css` and `audio/ouch.mp3` are not used by the page.

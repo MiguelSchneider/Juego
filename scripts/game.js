@@ -543,7 +543,6 @@ var gameObjects = new Array (
 //////////////////////
 //////////////////////
 
-var ballImage = new Image();
 
 // The static tiles are painted once per level on this canvas
 var backgroundCanvas = document.createElement('canvas');
@@ -568,8 +567,6 @@ function loadImages() {
 		img.src = gameObjects[i].imgsrc;
 		gameObjects[i].imgObj = img;
 	}
-	ballImage.onload = loaded;
-	ballImage.src = "images/emotion.png";
 }
 
 function createBackground() {
@@ -948,9 +945,14 @@ function showBalls() {
 	var ballDiv = document.getElementById("balls");
 	ballDiv.innerHTML = "";
 	for (var i = 0; i < MAX_BALLS - launchedBalls; i++) {
-		var im = new Image;
-		im.src = "images/emotion.png";
-		ballDiv.appendChild(im);
+		// Drawn at twice its size on screen, so it is sharp on a phone
+		var icon = document.createElement('canvas');
+		icon.width = 68;
+		icon.height = 68;
+		var ctx = icon.getContext("2d");
+		ctx.scale(2, 2);
+		drawGota(ctx, 17, 17, {});
+		ballDiv.appendChild(icon);
 	}
 }
 
@@ -1033,8 +1035,10 @@ function step() {
 				if (otherData && otherData.type == "star" && !otherData.collected && edge.contact.IsTouching()) {
 					otherData.collected = true;
 					collected.push(edge.other);
+					data.happy = HAPPY_STEPS;
 				}
 			}
+			animateBall(b, data);
 		}
 
 		// A body is moving when it gets away from the place where it was last seen.
@@ -1127,21 +1131,193 @@ function draw() {
 		var data = b.GetUserData();
 		if (!data)
 			continue;
-		var img = null;
-		if (data.type == "ball")
-			img = ballImage;
-		else if (data.group == "object")
-			img = data.imgObj;
+		var position = b.GetPosition();
+		if (data.type == "ball") {
+			drawBall(b, data);
+			continue;
+		}
+		var img = data.group == "object" ? data.imgObj : null;
 		if (!imageReady(img))
 			continue;
 
-		var position = b.GetPosition();
 		context.save();
 		context.translate(position.x * SCALE, position.y * SCALE);
 		context.rotate(b.GetAngle());
 		context.drawImage(img, -15, -15, 30, 30);
 		context.restore();
 	}
+}
+
+//////////////////////
+//////////////////////
+//
+// THE CHARACTER
+//
+//////////////////////
+//////////////////////
+
+// The ball is "Gota", a drop of jelly drawn with canvas paths. For the physics
+// it is still a circle of half a tile; only the drawing stretches and squashes.
+
+// How long it smiles after collecting a star, in physics steps
+const HAPPY_STEPS = 50;
+// A change of speed above this (tiles per second, in one step) is a bounce
+const BOUNCE_HIT = 3;
+
+// Called once per physics step for every ball: notices bounces from the
+// change of velocity and lets the squash and the smile fade
+function animateBall(body, data) {
+	var velocity = body.GetLinearVelocity();
+	if (data.vx !== undefined) {
+		// What changed besides gravity
+		var ix = velocity.x - data.vx;
+		var iy = velocity.y - data.vy - GRAVITY * STEP;
+		var hit = Math.sqrt(ix * ix + iy * iy);
+		if (hit > BOUNCE_HIT) {
+			data.squash = Math.min(1, hit / 22);
+			data.squashAngle = Math.atan2(iy, ix);
+		}
+	}
+	data.vx = velocity.x;
+	data.vy = velocity.y;
+	data.squash = (data.squash || 0) * 0.86;
+	if (data.happy > 0)
+		data.happy--;
+}
+
+// True for a moment every few seconds
+function blinking(offset) {
+	return (Date.now() + offset) % 2900 < 130;
+}
+
+// A ball of the world, with the face its movement asks for
+function drawBall(body, data) {
+	var position = body.GetPosition();
+	var velocity = body.GetLinearVelocity();
+	var speed = velocity.Length();
+	var flying = speed > 5;
+	var look = {
+		squash : data.squash || 0,
+		squashAngle : data.squashAngle || 0,
+		blink : blinking(data.blinkOffset || 0),
+		// It leans a little into the direction it rolls
+		lean : Math.max(-0.3, Math.min(0.3, velocity.x * 0.03))
+	};
+	if (speed > 0.5) {
+		look.lookX = velocity.x / speed;
+		look.lookY = velocity.y / speed;
+	}
+	if (flying) {
+		look.stretch = Math.min(speed / MAX_LAUNCH_SPEED, 1) * 0.2;
+		look.stretchAngle = Math.atan2(velocity.y, velocity.x);
+	}
+	look.mood = data.happy > 0 ? "happy" : (flying ? "fly" : "idle");
+	drawGota(context, position.x * SCALE, position.y * SCALE, look);
+}
+
+// Scales the drawing along one direction, and the other way across it
+function deform(ctx, angle, along, across) {
+	ctx.rotate(angle);
+	ctx.scale(along, across);
+	ctx.rotate(-angle);
+}
+
+// Draws the character centred at (x, y), in canvas pixels. All of look is optional:
+//   stretch, stretchAngle   longer along that direction (flying, pulled back)
+//   squash, squashAngle     flatter along that direction (bounce, breathing)
+//   lookX, lookY            unit vector the eyes look at
+//   lean                    tilt in radians
+//   blink                   eyes closed
+//   mood                    "idle", "aim", "fly" or "happy"
+function drawGota(ctx, x, y, look) {
+	var mood = look.mood || "idle";
+	var lookX = look.lookX || 0;
+	var lookY = look.lookY || 0;
+
+	ctx.save();
+	ctx.translate(x, y);
+	if (look.stretch)
+		deform(ctx, look.stretchAngle || 0, 1 + look.stretch, 1 - look.stretch * 0.6);
+	if (look.squash)
+		deform(ctx, look.squashAngle || 0, 1 - 0.35 * look.squash, 1 + 0.3 * look.squash);
+	if (look.lean)
+		ctx.rotate(look.lean);
+
+	// Body: a drop a little flatter underneath, as big as the circle of the physics
+	var body = ctx.createLinearGradient(0, -15, 0, 15);
+	body.addColorStop(0, "#FFE45C");
+	body.addColorStop(1, "#FFC21A");
+	ctx.beginPath();
+	ctx.moveTo(-14.5, 3);
+	ctx.bezierCurveTo(-15.5, -21, 15.5, -21, 14.5, 3);
+	ctx.bezierCurveTo(14.5, 19, -14.5, 19, -14.5, 3);
+	ctx.fillStyle = body;
+	ctx.fill();
+	ctx.lineWidth = 1.6;
+	ctx.strokeStyle = "#C98A00";
+	ctx.stroke();
+
+	// Shine
+	ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+	ctx.beginPath();
+	ctx.ellipse(-6.5, -8.5, 3.4, 2.2, -0.6, 0, Math.PI * 2);
+	ctx.fill();
+
+	// Eyes
+	ctx.lineCap = 'round';
+	for (var side = -1; side <= 1; side += 2) {
+		var ex = side * 5.4 + lookX * 1.6;
+		var ey = -2 + lookY * 1.4;
+		if (mood == "happy" || look.blink) {
+			// Closed: an arch when happy, a line when blinking
+			ctx.beginPath();
+			if (mood == "happy")
+				ctx.arc(ex, ey + 1, 2.8, Math.PI * 1.15, Math.PI * 1.85);
+			else {
+				ctx.moveTo(ex - 2.6, ey);
+				ctx.lineTo(ex + 2.6, ey);
+			}
+			ctx.lineWidth = 1.7;
+			ctx.strokeStyle = "#5A3A00";
+			ctx.stroke();
+			continue;
+		}
+		var size = mood == "aim" || mood == "fly" ? 3.7 : 3.3;
+		ctx.beginPath();
+		ctx.ellipse(ex, ey, size * 0.92, size, 0, 0, Math.PI * 2);
+		ctx.fillStyle = "#FFFFFF";
+		ctx.fill();
+		ctx.lineWidth = 1;
+		ctx.strokeStyle = "#5A3A00";
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.arc(ex + lookX * 1.3, ey + lookY * 1.3, 1.7, 0, Math.PI * 2);
+		ctx.fillStyle = "#2A1A00";
+		ctx.fill();
+	}
+
+	// Mouth
+	var my = 6 + lookY * 0.8;
+	var mx = lookX * 1.2;
+	ctx.lineWidth = 1.6;
+	ctx.strokeStyle = "#7A3B00";
+	ctx.fillStyle = "#7A3B00";
+	ctx.beginPath();
+	if (mood == "happy") {
+		ctx.arc(mx, my - 2, 5.2, 0, Math.PI);
+		ctx.closePath();
+		ctx.fill();
+	} else if (mood == "fly") {
+		ctx.ellipse(mx, my + 0.5, 2.6, 3.3, 0, 0, Math.PI * 2);
+		ctx.fill();
+	} else if (mood == "aim") {
+		ctx.arc(mx, my, 1.9, 0, Math.PI * 2);
+		ctx.fill();
+	} else {
+		ctx.arc(mx, my - 3, 5, Math.PI * 0.2, Math.PI * 0.8);
+		ctx.stroke();
+	}
+	ctx.restore();
 }
 
 // The launcher is not an object: it is a glowing pad where the next ball
@@ -1194,8 +1370,15 @@ function drawLauncherAtRest() {
 	var cx = ball.CenterX * SCALE;
 	var cy = ball.CenterY * SCALE;
 	drawPad(cx, cy, null);
-	if (launchedBalls < MAX_BALLS && !debug && imageReady(ballImage))
-		context.drawImage(ballImage, cx - 15, cy - 15, 30, 30);
+	if (launchedBalls < MAX_BALLS && !debug) {
+		// It breathes while it waits
+		var breath = Math.sin(Date.now() / 450);
+		drawGota(context, cx, cy, {
+			squash : 0.06 + 0.06 * breath,
+			squashAngle : Math.PI / 2,
+			blink : blinking(0)
+		});
+	}
 }
 
 // While dragging: the pad with its power ring, the dotted line of the flight,
@@ -1279,8 +1462,16 @@ function drawSling() {
 	context.stroke();
 	context.restore();
 
-	if (!debug && imageReady(ballImage))
-		context.drawImage(ballImage, bx - 15, by - 15, 30, 30);
+	// Pulled back: it stretches towards the pad and looks where it will fly
+	if (!debug) {
+		drawGota(context, bx, by, {
+			stretch : 0.22 * shot.power,
+			stretchAngle : Math.atan2(uy, ux),
+			lookX : ux,
+			lookY : uy,
+			mood : "aim"
+		});
+	}
 }
 
 // Centres (in tiles) of everything a ball bounces on: walls, floors and blocks
@@ -1412,8 +1603,9 @@ function launchBall(vx, vy) {
 	// Fast balls must not go through the blocks
 	ballDef.bullet = true;
 	ballDef.userData = {
-		imgsrc : 'images/emotion.png',
-		type : "ball"
+		type : "ball",
+		// Each one blinks at its own moment
+		blinkOffset : launchedBalls * 900
 	};
 
 	var fixture = new b2FixtureDef;

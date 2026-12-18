@@ -1,6 +1,6 @@
 # Bouncer
 
-A small physics puzzle game for the phone: drag to launch a ball and collect all the stars.
+A small physics puzzle game for the phone: launch Gota, a bouncy drop of jelly, and collect all the stars.
 
 **Play it now: <https://miguelschneider.github.io/Juego/>**
 

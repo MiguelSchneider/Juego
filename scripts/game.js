@@ -44,13 +44,8 @@ const MAX_LAUNCH_SPEED = 30;
 // How far the ball is drawn pulled back at full stretch, in canvas pixels.
 // Much less than the pull of the finger, so it fits next to a wall.
 const MAX_STRETCH = 48;
-// The fork of the slingshot, in canvas pixels from the launch point: its two
-// tips (where the rubber bands are tied) are FORK_HALF_WIDTH to each side and
-// FORK_TIP_Y above. It fits in the four empty cells around the launch point.
-const FORK_HALF_WIDTH = 18;
-const FORK_TIP_Y = -7;
-// Half the angle of the leather pouch around the back of the ball
-const POUCH_ANGLE = 0.75;
+// Radius in canvas pixels of the ring round the launch point
+const PAD_RADIUS = 19;
 
 // The dotted line shows this many physics steps of the flight, or less if it
 // reaches a wall or a block first
@@ -592,9 +587,6 @@ function createBackground() {
 		}
 	}
 
-	// The wooden fork of the slingshot, where the ball is launched from
-	if (ball.CenterX !== null)
-		drawFork(ctx, ball.CenterX * SCALE, ball.CenterY * SCALE);
 }
 
 debugDraw.SetSprite(context);
@@ -1152,102 +1144,84 @@ function draw() {
 	}
 }
 
-// A line drawn twice, dark and wide and then lighter and narrower, so it has an edge
-function strokeTwice(ctx, width, dark, light) {
-	ctx.lineWidth = width;
-	ctx.strokeStyle = dark;
-	ctx.stroke();
-	ctx.lineWidth = Math.max(width - 2.2, 0.8);
-	ctx.strokeStyle = light;
-	ctx.stroke();
+// The launcher is not an object: it is a glowing pad where the next ball
+// waits, and while the player pulls, an elastic strand of the ball's own
+// colour that stretches from the pad to the ball and heats up with the power.
+
+// From the yellow of the ball to a hot orange, as "r, g, b"
+function powerColour(power) {
+	var r = 255;
+	var g = Math.round(210 - 125 * power);
+	var b = Math.round(30 + 10 * power);
+	return r + ", " + g + ", " + b;
 }
 
-// The fork: a U that holds the ball, on a short handle. Painted once per level
-// on the background.
-function drawFork(ctx, cx, cy) {
-	var w = FORK_HALF_WIDTH;
-	ctx.save();
-	ctx.lineCap = 'round';
-	ctx.lineJoin = 'round';
-
-	ctx.beginPath();
-	ctx.moveTo(cx - w, cy + FORK_TIP_Y);
-	ctx.lineTo(cx - w, cy + 4);
-	ctx.quadraticCurveTo(cx - w, cy + 19, cx, cy + 19);
-	ctx.quadraticCurveTo(cx + w, cy + 19, cx + w, cy + 4);
-	ctx.lineTo(cx + w, cy + FORK_TIP_Y);
-	ctx.moveTo(cx, cy + 19);
-	ctx.lineTo(cx, cy + 27);
-	strokeTwice(ctx, 6.5, "#5B3413", "#B97A3C");
-
-	// A streak of light along the left side of the wood
-	ctx.beginPath();
-	ctx.moveTo(cx - w - 0.8, cy + FORK_TIP_Y + 2);
-	ctx.lineTo(cx - w - 0.8, cy + 5);
-	ctx.moveTo(cx - 0.8, cy + 21);
-	ctx.lineTo(cx - 0.8, cy + 26);
-	ctx.lineWidth = 1.2;
-	ctx.strokeStyle = "rgba(255, 226, 170, 0.75)";
-	ctx.stroke();
-
-	// The bindings of the rubber bands on both tips
-	ctx.beginPath();
-	ctx.moveTo(cx - w, cy + FORK_TIP_Y);
-	ctx.lineTo(cx - w, cy + FORK_TIP_Y + 3);
-	ctx.moveTo(cx + w, cy + FORK_TIP_Y);
-	ctx.lineTo(cx + w, cy + FORK_TIP_Y + 3);
-	ctx.lineWidth = 7.5;
-	ctx.strokeStyle = "#3A1E0C";
-	ctx.stroke();
-	ctx.restore();
-}
-
-function drawRubber(x1, y1, x2, y2, width) {
-	context.beginPath();
-	context.moveTo(x1, y1);
-	context.lineTo(x2, y2);
-	strokeTwice(context, width, "#2E1606", "#8A4A24");
-}
-
-// The slingshot at rest: the slack rubber band and, if there is a ball left
-// to launch, that ball sitting in the fork
-function drawSlingAtRest() {
-	var cx = ball.CenterX * SCALE;
-	var cy = ball.CenterY * SCALE;
-	var loaded = launchedBalls < MAX_BALLS;
+// The pad: a soft glow and a ring that breathes. With power, the ring fills
+// up clockwise in the colour of the shot.
+function drawPad(cx, cy, power) {
+	var breath = power === null ? Math.sin(Date.now() / 450) : 0;
+	var radius = PAD_RADIUS + 1.2 * breath;
 
 	context.save();
-	context.lineCap = 'round';
+	var glow = context.createRadialGradient(cx, cy, 4, cx, cy, radius + 9);
+	glow.addColorStop(0, "rgba(255, 255, 255, 0.6)");
+	glow.addColorStop(0.7, "rgba(255, 255, 255, 0.22)");
+	glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+	context.fillStyle = glow;
 	context.beginPath();
-	context.moveTo(cx - FORK_HALF_WIDTH, cy + FORK_TIP_Y + 1);
-	// It hangs when it is empty, and goes round the back of the ball when it is not
-	context.quadraticCurveTo(cx, cy + (loaded ? -4 : 9), cx + FORK_HALF_WIDTH, cy + FORK_TIP_Y + 1);
-	strokeTwice(context, 4, "#2E1606", "#8A4A24");
-	context.restore();
+	context.arc(cx, cy, radius + 9, 0, Math.PI * 2);
+	context.fill();
 
-	if (loaded && !debug && imageReady(ballImage))
+	context.lineWidth = 2.5;
+	context.strokeStyle = "rgba(255, 255, 255, " + (0.75 + 0.15 * breath) + ")";
+	context.beginPath();
+	context.arc(cx, cy, radius, 0, Math.PI * 2);
+	context.stroke();
+
+	if (power !== null) {
+		context.lineWidth = 3.5;
+		context.lineCap = 'round';
+		context.strokeStyle = "rgb(" + powerColour(power) + ")";
+		context.beginPath();
+		context.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * power);
+		context.stroke();
+	}
+	context.restore();
+}
+
+// At rest: the pad and, if there is a ball left to launch, that ball on it
+function drawLauncherAtRest() {
+	var cx = ball.CenterX * SCALE;
+	var cy = ball.CenterY * SCALE;
+	drawPad(cx, cy, null);
+	if (launchedBalls < MAX_BALLS && !debug && imageReady(ballImage))
 		context.drawImage(ballImage, cx - 15, cy - 15, 30, 30);
 }
 
-// The stretched slingshot and the dotted line of the flight, while dragging
+// While dragging: the pad with its power ring, the dotted line of the flight,
+// the elastic strand and the ball pulled back
 function drawSling() {
 	var shot = launchVelocity();
 	if (!shot) {
-		drawSlingAtRest();
+		drawLauncherAtRest();
 		return;
 	}
 
 	var cx = ball.CenterX * SCALE;
 	var cy = ball.CenterY * SCALE;
 	var speed = Math.sqrt(shot.x * shot.x + shot.y * shot.y);
-	// Unit vector of the launch
+	// Unit vector of the launch, and its perpendicular
 	var ux = shot.x / speed;
 	var uy = shot.y / speed;
+	var nx = -uy;
+	var ny = ux;
 
 	// The ball goes back, away from where it will fly
 	var stretch = shot.power * MAX_STRETCH;
 	var bx = cx - ux * stretch;
 	var by = cy - uy * stretch;
+
+	drawPad(cx, cy, shot.power);
 
 	// Dotted line: the same arithmetic as Box2D (speed first, then position)
 	var x = ball.CenterX;
@@ -1278,38 +1252,35 @@ function drawSling() {
 	}
 	context.restore();
 
-	// The pouch goes round the back of the ball; a rubber band runs from each
-	// end of it to a tip of the fork. They get thinner as they stretch.
-	var back = Math.atan2(-uy, -ux);
-	var e1x = bx + Math.cos(back + POUCH_ANGLE) * 15;
-	var e1y = by + Math.sin(back + POUCH_ANGLE) * 15;
-	var e2x = bx + Math.cos(back - POUCH_ANGLE) * 15;
-	var e2y = by + Math.sin(back - POUCH_ANGLE) * 15;
-	var leftX = cx - FORK_HALF_WIDTH;
-	var rightX = cx + FORK_HALF_WIDTH;
-	var tipY = cy + FORK_TIP_Y + 1;
-	// Each end goes to the tip that keeps the bands from crossing
-	var straight = Math.abs(e1x - leftX) + Math.abs(e2x - rightX);
-	var crossed = Math.abs(e2x - leftX) + Math.abs(e1x - rightX);
-	if (crossed < straight) {
-		var t = e1x; e1x = e2x; e2x = t;
-		t = e1y; e1y = e2y; e2y = t;
-	}
-	var width = 4.6 - 1.6 * shot.power;
-
+	// The strand: as wide as the ball where it holds it, a point at the pad,
+	// and thinner in the middle the more it is stretched
+	var colour = powerColour(shot.power);
+	var waist = 8 - 5 * shot.power;
+	var mx = (bx + cx) / 2;
+	var my = (by + cy) / 2;
 	context.save();
-	context.lineCap = 'round';
-	drawRubber(leftX, tipY, e1x, e1y, width);
-	drawRubber(rightX, tipY, e2x, e2y, width);
+	var fill = context.createLinearGradient(bx, by, cx, cy);
+	fill.addColorStop(0, "rgba(" + colour + ", 0.95)");
+	fill.addColorStop(1, "rgba(" + colour + ", 0.35)");
+	context.fillStyle = fill;
+	context.beginPath();
+	context.moveTo(bx + nx * 13, by + ny * 13);
+	context.quadraticCurveTo(mx + nx * waist, my + ny * waist, cx + nx * 2, cy + ny * 2);
+	context.lineTo(cx - nx * 2, cy - ny * 2);
+	context.quadraticCurveTo(mx - nx * waist, my - ny * waist, bx - nx * 13, by - ny * 13);
+	context.closePath();
+	context.fill();
+
+	// A halo of the same colour round the ball
+	context.strokeStyle = "rgba(" + colour + ", 0.55)";
+	context.lineWidth = 3 + 3 * shot.power;
+	context.beginPath();
+	context.arc(bx, by, 16.5, 0, Math.PI * 2);
+	context.stroke();
+	context.restore();
 
 	if (!debug && imageReady(ballImage))
 		context.drawImage(ballImage, bx - 15, by - 15, 30, 30);
-
-	// Leather pouch
-	context.beginPath();
-	context.arc(bx, by, 15.5, back - POUCH_ANGLE, back + POUCH_ANGLE);
-	strokeTwice(context, 6, "#3A1E0C", "#7A4A22");
-	context.restore();
 }
 
 // Centres (in tiles) of everything a ball bounces on: walls, floors and blocks

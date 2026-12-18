@@ -1264,6 +1264,8 @@ function runLevel(Next_Level) {
 	LEVEL = Next_Level;
 	launchedBalls = 0;
 	stoppedSteps = 0;
+	celebrating = 0;
+	particles = [];
 	document.getElementById("level").textContent = "Level " + (LEVEL + 1);
 
 	createLevel(Levels[LEVEL]);
@@ -1365,6 +1367,7 @@ function loop(time) {
 
 function step() {
 	soundStep++;
+	moveParticles();
 	world.Step(STEP, 10, 10);
 	world.ClearForces();
 
@@ -1387,6 +1390,8 @@ function step() {
 					otherData.collected = true;
 					collected.push(edge.other);
 					data.happy = HAPPY_STEPS;
+					var where = edge.other.GetPosition();
+					sparks(where.x * SCALE, where.y * SCALE);
 				}
 			}
 			animateBall(b, data);
@@ -1421,8 +1426,13 @@ function step() {
 
 	stoppedSteps = allStopped ? stoppedSteps + 1 : 0;
 
-	if (stars == 0) {
-		levelPassed();
+	if (celebrating > 0) {
+		// The level is won: a moment of party before the panel
+		celebrating--;
+		if (celebrating == 0)
+			levelPassed();
+	} else if (stars == 0) {
+		celebrate();
 	} else if (launchedBalls >= MAX_BALLS && stoppedSteps >= STOPPED_STEPS_TO_FAIL) {
 		levelFailed();
 	}
@@ -1485,6 +1495,7 @@ function draw() {
 		return;
 
 	var watched = fastestBall();
+	var falling = fastestBlock();
 	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
 		var data = b.GetUserData();
 		if (!data)
@@ -1495,18 +1506,46 @@ function draw() {
 			continue;
 		}
 		if (data.type == "block") {
-			drawBlock(b, data, watched);
+			drawBlock(b, data, watched, falling);
 			continue;
 		}
 		if (data.type != "star")
 			continue;
 
+		// The star is alive: it glows, breathes, rocks and twinkles
+		var beat = Date.now() / 1000 + (data.faceOffset || 0) * 0.0007;
+		var pulse = Math.sin(beat * 3.4);
 		context.save();
 		context.translate(position.x * SCALE, position.y * SCALE);
-		context.rotate(b.GetAngle());
+		var halo = context.createRadialGradient(0, 0, 4, 0, 0, 21);
+		halo.addColorStop(0, "rgba(255, 240, 150, " + (0.5 + 0.2 * pulse) + ")");
+		halo.addColorStop(1, "rgba(255, 240, 150, 0)");
+		context.fillStyle = halo;
+		context.beginPath();
+		context.arc(0, 0, 21, 0, Math.PI * 2);
+		context.fill();
+		context.rotate(b.GetAngle() + 0.13 * Math.sin(beat * 1.9));
+		context.scale(1 + 0.06 * pulse, 1 + 0.06 * pulse);
 		drawStar(context);
+		// A glint that flashes on one of its points every few seconds
+		var flash = (beat * 0.45) % 1;
+		if (flash < 0.18) {
+			var glint = Math.sin(flash / 0.18 * Math.PI);
+			var r = 4.5 * glint;
+			context.fillStyle = "rgba(255, 255, 255, " + glint + ")";
+			context.translate(7, -7.5);
+			context.rotate(beat);
+			context.beginPath();
+			context.moveTo(0, -r);
+			context.quadraticCurveTo(0, 0, r, 0);
+			context.quadraticCurveTo(0, 0, 0, r);
+			context.quadraticCurveTo(0, 0, -r, 0);
+			context.quadraticCurveTo(0, 0, 0, -r);
+			context.fill();
+		}
 		context.restore();
 	}
+	drawParticles(context);
 }
 
 //////////////////////
@@ -1527,6 +1566,9 @@ const BOUNCE_HIT = 3;
 
 // Called once per physics step for every ball: notices bounces from the
 // change of velocity and lets the squash and the smile fade
+const TRAIL_SPEED = 9;       // tiles/s above which it leaves a trail
+const TRAIL_LENGTH = 9;      // steps that the trail remembers
+
 function animateBall(body, data) {
 	var velocity = body.GetLinearVelocity();
 	if (data.vx !== undefined) {
@@ -1542,6 +1584,16 @@ function animateBall(body, data) {
 	}
 	data.vx = velocity.x;
 	data.vy = velocity.y;
+	// Where it has just been, while it goes fast: drawn as a trail
+	if (!data.trail)
+		data.trail = [];
+	if (velocity.Length() > TRAIL_SPEED) {
+		var at = body.GetPosition();
+		data.trail.push(at.x * SCALE, at.y * SCALE);
+		if (data.trail.length > TRAIL_LENGTH * 2)
+			data.trail.splice(0, 2);
+	} else if (data.trail.length)
+		data.trail.splice(0, 2);
 	data.squash = (data.squash || 0) * 0.86;
 	if (data.happy > 0)
 		data.happy--;
@@ -1573,7 +1625,17 @@ function drawBall(body, data) {
 		look.stretch = Math.min(speed / MAX_LAUNCH_SPEED, 1) * 0.2;
 		look.stretchAngle = Math.atan2(velocity.y, velocity.x);
 	}
-	look.mood = data.happy > 0 ? "happy" : (flying ? "fly" : "idle");
+	look.mood = data.happy > 0 || celebrating > 0 ? "happy" : (flying ? "fly" : "idle");
+
+	// Trail: drops of its own colour, smaller and fainter the older they are
+	var trail = data.trail || [];
+	for (var i = 0; i < trail.length; i += 2) {
+		var age = (i + 2) / (trail.length + 2);
+		context.fillStyle = "rgba(255, 214, 60, " + (0.32 * age) + ")";
+		context.beginPath();
+		context.arc(trail[i], trail[i + 1], 3 + 9 * age, 0, Math.PI * 2);
+		context.fill();
+	}
 	drawGota(context, position.x * SCALE, position.y * SCALE, look);
 }
 
@@ -2012,6 +2074,116 @@ function screensFrame(time) {
 //////////////////////
 //////////////////////
 //
+// PARTICLES
+//
+//////////////////////
+//////////////////////
+
+// Sparks when a star is collected and confetti when the level is won. They
+// are only drawn: Box2D knows nothing about them. Positions in pixels, speeds
+// in pixels per second, life in physics steps. Emptied when a level starts.
+const MAX_PARTICLES = 260;
+var particles = [];
+
+function addParticle(particle) {
+	if (particles.length < MAX_PARTICLES)
+		particles.push(particle);
+}
+
+// A star bursts: a ring that opens and sparks that fly out and fall
+function sparks(x, y) {
+	addParticle({ kind : "ring", x : x, y : y, vx : 0, vy : 0, gravity : 0, life : 16, span : 16 });
+	for (var i = 0; i < 12; i++) {
+		var angle = i * Math.PI / 6 + Math.random() * 0.4;
+		var speed = 70 + Math.random() * 90;
+		addParticle({
+			kind : "spark", x : x, y : y,
+			vx : Math.cos(angle) * speed, vy : Math.sin(angle) * speed - 30,
+			gravity : 260, life : 26 + Math.floor(Math.random() * 12), span : 38,
+			size : 2.2 + Math.random() * 2.2,
+			colour : i % 3 ? "#FFC61A" : "#FFFFFF"
+		});
+	}
+}
+
+// Paper falling from the top over the whole level
+const CONFETTI_COLOURS = ["#FF5A5F", "#FFC61A", "#4CC3FF", "#7AD860", "#C77DFF", "#FFFFFF"];
+
+function confetti() {
+	for (var i = 0; i < 90; i++) {
+		addParticle({
+			kind : "paper",
+			x : 25 + Math.random() * (WIDTH - 50), y : -10 - Math.random() * 170,
+			vx : (Math.random() - 0.5) * 70, vy : 110 + Math.random() * 110,
+			gravity : 60, life : 200, span : 200,
+			size : 4 + Math.random() * 3,
+			turn : Math.random() * Math.PI * 2, spin : (Math.random() - 0.5) * 0.5,
+			colour : CONFETTI_COLOURS[i % CONFETTI_COLOURS.length]
+		});
+	}
+}
+
+// Once per physics step
+function moveParticles() {
+	for (var i = particles.length - 1; i >= 0; i--) {
+		var p = particles[i];
+		p.life--;
+		if (p.life <= 0 || p.y > HEIGHT + 20) {
+			particles.splice(i, 1);
+			continue;
+		}
+		p.vy += p.gravity * STEP;
+		if (p.kind == "paper") {
+			// Paper flutters: it sways and the air holds it
+			p.turn += p.spin;
+			p.vx += Math.sin(p.turn * 0.7) * 4;
+			p.vy = Math.min(p.vy, 190);
+		}
+		p.x += p.vx * STEP;
+		p.y += p.vy * STEP;
+	}
+}
+
+function drawParticles(ctx) {
+	for (var i = 0; i < particles.length; i++) {
+		var p = particles[i];
+		var left = p.life / p.span;
+		if (p.kind == "ring") {
+			ctx.strokeStyle = "rgba(255, 220, 90, " + left + ")";
+			ctx.lineWidth = 3 * left + 0.5;
+			ctx.beginPath();
+			ctx.arc(p.x, p.y, 10 + 22 * (1 - left), 0, Math.PI * 2);
+			ctx.stroke();
+		} else if (p.kind == "spark") {
+			// A little four-pointed star that shrinks
+			var r = p.size * (0.4 + 0.6 * left);
+			ctx.fillStyle = p.colour;
+			ctx.globalAlpha = Math.min(1, left * 2);
+			ctx.beginPath();
+			ctx.moveTo(p.x, p.y - r * 1.8);
+			ctx.quadraticCurveTo(p.x, p.y, p.x + r * 1.8, p.y);
+			ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + r * 1.8);
+			ctx.quadraticCurveTo(p.x, p.y, p.x - r * 1.8, p.y);
+			ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - r * 1.8);
+			ctx.fill();
+			ctx.globalAlpha = 1;
+		} else {
+			// A piece of paper seen more or less edge-on as it turns
+			ctx.save();
+			ctx.translate(p.x, p.y);
+			ctx.rotate(p.turn);
+			ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(p.turn * 1.7)));
+			ctx.globalAlpha = Math.min(1, left * 4);
+			ctx.fillStyle = p.colour;
+			ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+			ctx.restore();
+		}
+	}
+}
+
+//////////////////////
+//////////////////////
+//
 // THE BLOCKS
 //
 //////////////////////
@@ -2068,6 +2240,23 @@ function animateBlock(body, data) {
 		data.ouch--;
 }
 
+// The block the others worry about: the fastest one that is moving, or null
+function fastestBlock() {
+	var best = null;
+	var bestSpeed = 2;
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (data && data.type == "block") {
+			var speed = b.GetLinearVelocity().Length();
+			if (speed > bestSpeed) {
+				bestSpeed = speed;
+				best = b;
+			}
+		}
+	}
+	return best;
+}
+
 // The ball the blocks look at: the fastest one that is moving, or null
 function fastestBall() {
 	var best = null;
@@ -2095,7 +2284,7 @@ function roundedRect(ctx, x, y, width, height, radius) {
 	ctx.closePath();
 }
 
-function drawBlock(body, data, watched) {
+function drawBlock(body, data, watched, falling) {
 	var position = body.GetPosition();
 	var angle = body.GetAngle();
 	var velocity = body.GetLinearVelocity();
@@ -2108,6 +2297,13 @@ function drawBlock(body, data, watched) {
 		mood = "dizzy";
 	else if (velocity.Length() > 2)
 		mood = "scared";
+	else if (celebrating > 0)
+		mood = "happy";
+	else if (falling && falling !== body) {
+		// One of the others is falling: it cannot take its eyes off it
+		mood = "worried";
+		watched = falling.GetPosition();
+	}
 
 	// Where the eyes look, in the block's own frame (it may be tilted)
 	var gazeX = Math.sin(now / 1700);
@@ -2127,6 +2323,10 @@ function drawBlock(body, data, watched) {
 	var ctx = context;
 	ctx.save();
 	ctx.translate(position.x * SCALE, position.y * SCALE);
+	// It jumps for joy, each one at its own moment (only the drawing moves)
+	var joy = mood == "happy" ? Math.abs(Math.sin(now / 130)) : 0;
+	if (joy)
+		ctx.translate(0, -4.5 * joy);
 	// Jelly: thinner along the blow and fatter across it, keeping its volume
 	if (data.squash) {
 		var along = 1 - Math.max(-JELLY_MAX, Math.min(JELLY_MAX, data.squash));
@@ -2175,6 +2375,15 @@ function drawBlock(body, data, watched) {
 			ctx.stroke();
 			continue;
 		}
+		if (mood == "happy") {
+			// Shut with joy: ^ ^
+			ctx.beginPath();
+			ctx.arc(ex, ey + 1.6, 3.6, Math.PI * 1.12, Math.PI * 1.88);
+			ctx.lineWidth = 1.9;
+			ctx.strokeStyle = "#3A1A00";
+			ctx.stroke();
+			continue;
+		}
 		if (blink) {
 			ctx.beginPath();
 			ctx.moveTo(ex - 3.6, ey);
@@ -2184,8 +2393,17 @@ function drawBlock(body, data, watched) {
 			ctx.stroke();
 			continue;
 		}
-		var eye = mood == "scared" ? 5.2 : 4.6;
-		var pupil = mood == "scared" ? 1.5 : 2.2;
+		var eye = mood == "scared" ? 5.2 : (mood == "worried" ? 5 : 4.6);
+		var pupil = mood == "scared" ? 1.5 : (mood == "worried" ? 1.8 : 2.2);
+		if (mood == "worried") {
+			// Eyebrows up in the middle
+			ctx.beginPath();
+			ctx.moveTo(ex - side * 2.4, ey - 7.9);
+			ctx.lineTo(ex + side * 3.2, ey - 6.2);
+			ctx.lineWidth = 1.5;
+			ctx.strokeStyle = "#8A4A00";
+			ctx.stroke();
+		}
 		ctx.beginPath();
 		ctx.arc(ex, ey, eye, 0, Math.PI * 2);
 		ctx.fillStyle = "#FFFFFF";
@@ -2227,6 +2445,38 @@ function drawBlock(body, data, watched) {
 		ctx.moveTo(-7, 7.3);
 		ctx.lineTo(7, 7.3);
 		ctx.lineWidth = 0.8;
+		ctx.stroke();
+	} else if (mood == "happy") {
+		// A big open laugh, and two little hands that clap under it
+		ctx.beginPath();
+		ctx.arc(0, 4.6, 6.4, 0, Math.PI);
+		ctx.closePath();
+		ctx.fillStyle = "#9E1015";
+		ctx.fill();
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.ellipse(0, 9.2, 3.2, 1.6, 0, 0, Math.PI * 2);
+		ctx.fillStyle = "#E8555A";
+		ctx.fill();
+		roundedRect(ctx, -4.6, 4.6, 9.2, 2, 0.8);
+		ctx.fillStyle = "#FFFFFF";
+		ctx.fill();
+		var apart = 1.6 + 4.2 * Math.abs(Math.sin(now / 95));
+		for (var hand = -1; hand <= 1; hand += 2) {
+			ctx.beginPath();
+			ctx.arc(hand * (apart + 2.4), 12.6, 2.6, 0, Math.PI * 2);
+			ctx.fillStyle = "#FFB52A";
+			ctx.fill();
+			ctx.lineWidth = 1;
+			ctx.strokeStyle = "#B85F00";
+			ctx.stroke();
+		}
+	} else if (mood == "worried") {
+		// A small "oh"
+		ctx.beginPath();
+		ctx.ellipse(0, 7.8, 2.6, 3, 0, 0, Math.PI * 2);
+		ctx.fillStyle = "#9E1015";
+		ctx.fill();
 		ctx.stroke();
 	} else if (mood == "dizzy") {
 		// A wavy line
@@ -2428,19 +2678,34 @@ function hitsSolid(list, x, y) {
 	return false;
 }
 
+// 3 stars with the first ball, 1 with the last one
+function ratingNow() {
+	return Math.max(1, Math.min(MAX_BALLS, MAX_BALLS - launchedBalls + 1));
+}
+
+// The last star has just been collected. The game goes on for CELEBRATE_STEPS
+// (confetti, the blocks cheer) and then levelPassed() shows the panel. The
+// result is saved now, in case the player leaves for the menu meanwhile.
+const CELEBRATE_STEPS = 105;
+var celebrating = 0;
+
+function celebrate() {
+	celebrating = CELEBRATE_STEPS;
+	cancelDrag();
+	// The best result is kept
+	if (ratingNow() > getScore(LEVEL))
+		setScore(LEVEL, ratingNow());
+	confetti();
+	playPassed();
+}
+
 function levelPassed() {
 	stopLoop();
 	cancelDrag();
 	draw();
 
-	// 3 stars with the first ball, 1 with the last one. The best result is kept.
-	var score = Math.max(1, Math.min(MAX_BALLS, MAX_BALLS - launchedBalls + 1));
-	if (score > getScore(LEVEL))
-		setScore(LEVEL, score);
-
 	// The stars of this attempt
-	fillStars(document.getElementById("rating"), score);
-	playPassed();
+	fillStars(document.getElementById("rating"), ratingNow());
 	document.getElementById("passedLevel").style.visibility = '';
 	document.getElementById("passedLevel_info").classList.add('info_move');
 }
@@ -2468,7 +2733,7 @@ var dragStarted = false;
 var dragTouchId = null;
 
 function canLaunch() {
-	return running && launchedBalls < MAX_BALLS;
+	return running && celebrating == 0 && launchedBalls < MAX_BALLS;
 }
 
 // From a position of the page to the pixels of the canvas, whatever its size on screen

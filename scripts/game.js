@@ -1806,6 +1806,16 @@ function screensFrame(time) {
 // How long a block winces after a hit, in physics steps
 const OUCH_STEPS = 35;
 
+// The blocks are jelly, but only to the eye: for Box2D they stay rigid boxes.
+// A knock squashes the drawing along the direction of the blow, and a damped
+// spring makes it bounce back, overshoot and settle. "squash" is the part of
+// its size that it loses along that direction (negative: it is stretched).
+const JELLY_HIT = 1;          // change of speed, tiles/s, that is felt at all
+const JELLY_FULL_HIT = 16;    // the one that squashes it as far as it goes
+const JELLY_MAX = 0.36;
+const JELLY_SPRING = 0.11;    // pull back to its shape, per step
+const JELLY_DAMPING = 0.1;    // how fast the wobble dies
+
 // Called once per physics step for every block, like animateBall()
 function animateBlock(body, data) {
 	var velocity = body.GetLinearVelocity();
@@ -1813,14 +1823,26 @@ function animateBlock(body, data) {
 		var ix = velocity.x - data.vx;
 		var iy = velocity.y - data.vy - GRAVITY * STEP;
 		var hit = Math.sqrt(ix * ix + iy * iy);
-		if (hit > BOUNCE_HIT) {
+		if (hit > BOUNCE_HIT)
 			data.ouch = OUCH_STEPS;
-			data.wobble = Math.min(1, hit / 12);
+		if (hit > JELLY_HIT) {
+			var amount = JELLY_MAX * Math.min(1, hit / JELLY_FULL_HIT);
+			// A weaker knock does not interrupt a bigger wobble
+			if (amount > Math.abs(data.squash || 0)) {
+				data.squash = amount;
+				data.squashSpeed = 0;
+				data.squashAngle = Math.atan2(iy, ix);
+			}
 		}
 	}
 	data.vx = velocity.x;
 	data.vy = velocity.y;
-	data.wobble = (data.wobble || 0) * 0.92;
+	if (data.squash) {
+		data.squashSpeed = (data.squashSpeed || 0) * (1 - JELLY_DAMPING) - JELLY_SPRING * data.squash;
+		data.squash += data.squashSpeed;
+		if (Math.abs(data.squash) < 0.004 && Math.abs(data.squashSpeed) < 0.004)
+			data.squash = 0;
+	}
 	if (data.ouch > 0)
 		data.ouch--;
 }
@@ -1884,12 +1906,14 @@ function drawBlock(body, data, watched) {
 	var ctx = context;
 	ctx.save();
 	ctx.translate(position.x * SCALE, position.y * SCALE);
-	ctx.rotate(angle);
-	// It shakes like jelly after a hit
-	if (data.wobble > 0.02) {
-		var shake = 0.13 * data.wobble * Math.sin(now / 38);
-		ctx.scale(1 + shake, 1 - shake);
+	// Jelly: thinner along the blow and fatter across it, keeping its volume
+	if (data.squash) {
+		var along = 1 - Math.max(-JELLY_MAX, Math.min(JELLY_MAX, data.squash));
+		ctx.rotate(data.squashAngle);
+		ctx.scale(along, 1 / along);
+		ctx.rotate(-data.squashAngle);
 	}
+	ctx.rotate(angle);
 
 	// Body
 	var fill = ctx.createLinearGradient(0, -15, 0, 15);

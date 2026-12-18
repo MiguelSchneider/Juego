@@ -675,6 +675,84 @@ const Levels = new Array (
 		 [1, 0, 3, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 0, 4, 7, 7, 5, 5, 7, 7, 1], 
 		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+
+		// ---- Bombs (8) and portals (9) ----
+		// 30: Kaboom
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, -1, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 3, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 4, 4, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 8, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 2, 2, 2, 0, 0, 0, 0, 1], 
+		 [1, 0, 2, 3, 2, 0, 0, 0, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 31: Demolition
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, -1, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 3, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 6, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 8, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 4, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 8, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 2, 2, 2, 1], 
+		 [1, 0, 0, 3, 0, 0, 2, 3, 2, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 32: Shortcut
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 9, 0, 1], 
+		 [1, 3, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 4, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, -1, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 3, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 4, 0, 1], 
+		 [1, 0, 9, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 33: Locked room
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 9, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 3, 1], 
+		 [1, 0, 0, 0, 0, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, -1, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 3, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 4, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 9, 1], 
+		 [1, 0, 0, 0, 0, 3, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 4, 4, 4, 0, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 		]
 
 );
@@ -773,8 +851,26 @@ var gameObjects = new Array (
 				friction: 0.5,
 				restitution: 0.2,
 				dynamic : false
+			},
+			// A block that blows up when a ball touches it: see explode()
+			{
+				type : "bomb",
+				group : "object",
+				imgsrc : "images/1.png",
+				shape : "PolygonShape",
+				imgObj :  null,
+				imgsize : 30,
+				bodysize : null,
+				density:10,
+				friction: 0.5,
+				restitution: 0.3,
+				dynamic : true
 			}
 			);
+
+// Code of a portal in the level data. It is not in gameObjects: a portal is
+// not a Box2D body, only a place (see usePortals()).
+const PORTAL = 9;
 
 //////////////////////
 //////////////////////
@@ -845,6 +941,7 @@ function hills(ctx, base, height, phase, colour) {
 }
 
 const WORLD_2 = 20;   // index of the first level of the second world
+const WORLD_3 = 30;   // index of the first level with bombs and portals
 
 function drawScenery(ctx) {
 	var w = WIDTH;
@@ -1055,6 +1152,105 @@ function drawTrampoline(ctx, press) {
 		ctx.lineTo(k * 8 + 2, top + 5.8);
 		ctx.closePath();
 		ctx.fill();
+	}
+}
+
+// Bomb, centred on (0, 0): a dark block with nervous eyes, a warning band
+// and a fuse whose spark flickers. "lit" is true when it is about to go off.
+function drawBomb(ctx, lit) {
+	var now = Date.now();
+	var body = ctx.createLinearGradient(0, -14, 0, 14);
+	body.addColorStop(0, lit ? "#8A3B3B" : "#565B72");
+	body.addColorStop(1, lit ? "#4A1C22" : "#262A38");
+	roundedRect(ctx, -14.4, -14.4, 28.8, 28.8, 6);
+	ctx.fillStyle = body;
+	ctx.fill();
+	ctx.lineWidth = 1.3;
+	ctx.strokeStyle = "#15171F";
+	ctx.stroke();
+	// Shine
+	ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+	roundedRect(ctx, -11, -12, 13, 4, 2);
+	ctx.fill();
+	// Warning band
+	ctx.save();
+	roundedRect(ctx, -13.6, 5.5, 27.2, 6, 1.5);
+	ctx.clip();
+	ctx.fillStyle = "#FFCB2E";
+	ctx.fillRect(-14, 5.5, 28, 6);
+	ctx.fillStyle = "#2B2E3A";
+	for (var k = -3; k <= 3; k++) {
+		ctx.beginPath();
+		ctx.moveTo(k * 8 - 2, 11.5); ctx.lineTo(k * 8 + 2, 5.5); ctx.lineTo(k * 8 + 6, 5.5); ctx.lineTo(k * 8 + 2, 11.5);
+		ctx.closePath();
+		ctx.fill();
+	}
+	ctx.restore();
+	// Eyes that look from side to side
+	var look = 1.3 * Math.sin(now / 420);
+	for (var side = -1; side <= 1; side += 2) {
+		ctx.fillStyle = "#FFFFFF";
+		ctx.beginPath();
+		ctx.arc(side * 5.2, -2.5, lit ? 4.4 : 3.7, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = "#15171F";
+		ctx.beginPath();
+		ctx.arc(side * 5.2 + (lit ? 0 : look), -2.2, lit ? 1.3 : 1.8, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	// Fuse and its spark
+	ctx.strokeStyle = "#C9A66B";
+	ctx.lineWidth = 1.8;
+	ctx.lineCap = 'round';
+	ctx.beginPath();
+	ctx.moveTo(6, -14);
+	ctx.quadraticCurveTo(8, -19, 12, -18);
+	ctx.stroke();
+	var flicker = 0.6 + 0.4 * Math.sin(now / 55);
+	ctx.fillStyle = "rgba(255, 170, 50, " + (0.5 + 0.4 * flicker) + ")";
+	ctx.beginPath();
+	ctx.arc(12.5, -18, (lit ? 5 : 3.2) * flicker, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.fillStyle = "#FFF6C2";
+	ctx.beginPath();
+	ctx.arc(12.5, -18, 1.4, 0, Math.PI * 2);
+	ctx.fill();
+}
+
+// The two portals: a dark hole with a glow and arcs of light turning round it
+function drawPortals(ctx) {
+	var turn = Date.now() / 1000;
+	for (var i = 0; i < portals.length; i++) {
+		var x = portals[i].x * SCALE;
+		var y = portals[i].y * SCALE;
+		var beat = 1 + 0.06 * Math.sin(turn * 3 + i * 2);
+		ctx.save();
+		ctx.translate(x, y);
+		var glow = ctx.createRadialGradient(0, 0, 5, 0, 0, 23);
+		glow.addColorStop(0, "rgba(150, 110, 255, 0.75)");
+		glow.addColorStop(1, "rgba(150, 110, 255, 0)");
+		ctx.fillStyle = glow;
+		ctx.beginPath();
+		ctx.arc(0, 0, 23, 0, Math.PI * 2);
+		ctx.fill();
+		var hole = ctx.createRadialGradient(0, 0, 1, 0, 0, 12.5);
+		hole.addColorStop(0, "#120A33");
+		hole.addColorStop(0.75, "#3A2390");
+		hole.addColorStop(1, "#7B5CFF");
+		ctx.fillStyle = hole;
+		ctx.beginPath();
+		ctx.arc(0, 0, 12.5 * beat, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.lineCap = 'round';
+		for (var k = 0; k < 3; k++) {
+			var from = turn * (2.2 + k * 0.7) * (k % 2 ? -1 : 1) + k * 2.1;
+			ctx.strokeStyle = k == 1 ? "#7FE7FF" : (k ? "#FFFFFF" : "#C9B5FF");
+			ctx.lineWidth = k == 2 ? 1.2 : 2;
+			ctx.beginPath();
+			ctx.arc(0, 0, (14.5 - k * 3.4) * beat, from, from + 2.2);
+			ctx.stroke();
+		}
+		ctx.restore();
 	}
 }
 
@@ -1373,6 +1569,19 @@ function playBurst() {
 	tone("triangle", 900, 200, 0.08, 0.08);
 }
 
+// Bomb: a low thump with a short crack on top
+function playBoom() {
+	tone("sine", 170, 38, 0.38, 0.26);
+	tone("triangle", 95, 30, 0.42, 0.16);
+	tone("square", 320, 60, 0.09, 0.05);
+}
+
+// Portal: a quick "whoop" up and back
+function playPortal() {
+	tone("sine", 320, 980, 0.15, 0.09);
+	tone("sine", 980, 520, 0.18, 0.06, 0.1);
+}
+
 // Level passed: four notes going up, after the sound of the last star
 function playPassed() {
 	var notes = [523, 659, 784, 1047];
@@ -1519,11 +1728,11 @@ function initMenu() {
 		var score = getScore(i);
 		total += score;
 
-		if (i == WORLD_2) {
+		if (i == WORLD_2 || i == WORLD_3) {
 			// A heading before the levels of the second world
 			var heading = document.createElement('div');
 			heading.className = "worldTitle";
-			heading.textContent = "New: trampolines, ice and spikes";
+			heading.textContent = i == WORLD_3 ? "New: bombs and portals" : "New: trampolines, ice and spikes";
 			grid.appendChild(heading);
 		}
 
@@ -1621,6 +1830,7 @@ function createLevel(level) {
 	// Every pair of bodies that starts touching during a step is noted, with
 	// the direction from the first to the second; touchSpecials() reads the list
 	touches = [];
+	portals = [];
 	var listener = new Box2D.Dynamics.b2ContactListener;
 	listener.BeginContact = function (contact) {
 		contact.GetWorldManifold(worldManifold);
@@ -1639,7 +1849,9 @@ function createLevel(level) {
 				ball.CenterX = j;
 				ball.CenterY = i;
 			}
-			if (level[i][j] > 0) {
+			if (level[i][j] == PORTAL) {
+				portals.push({ x : j + .5, y : i + .5 });
+			} else if (level[i][j] > 0) {
 				var gameObject = gameObjects[level[i][j]-1];
 
 				var wallDef = new b2BodyDef;
@@ -1712,6 +1924,16 @@ const TRAMPOLINE_TIRED = 0.3;     // part of the bounce that a tired one leaves
 var touches = [];
 
 function touchSpecials() {
+	// Bombs lit by another explosion go off when their fuse runs out
+	var lit = [];
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var fused = b.GetUserData();
+		if (fused && fused.type == "bomb" && fused.fuse && !fused.exploded && --fused.fuse == 0)
+			lit.push(b);
+	}
+	for (var i = 0; i < lit.length; i++)
+		explode(lit[i]);
+
 	for (var i = 0; i < touches.length; i++) {
 		var touch = touches[i];
 		var ballBody = touch.a;
@@ -1737,6 +1959,8 @@ function touchSpecials() {
 			splash(at.x * SCALE, at.y * SCALE);
 			playBurst();
 			world.DestroyBody(ballBody);
+		} else if (data.type == "bomb" && !data.exploded) {
+			explode(other);
 		} else if (data.type == "ice" && !data.broken) {
 			data.broken = true;
 			shards(where.x * SCALE, where.y * SCALE);
@@ -1757,6 +1981,111 @@ function touchSpecials() {
 				playTrampoline();
 			}
 			ballBody.SetLinearVelocity(new b2Vec2(velocity.x + (wanted - away) * nx, velocity.y + (wanted - away) * ny));
+		}
+	}
+}
+
+// BOMB
+//
+// A block that explodes when a ball touches it. Everything loose within
+// BOMB_RADIUS tiles (blocks, stars, balls, other bombs) is thrown away from
+// it, harder the nearer it is; ice within reach breaks, and other bombs go
+// off a moment later (BOMB_FUSE steps), so they chain. Walls do not shield.
+// Nothing here is random: the same shot always gives the same result.
+const BOMB_RADIUS = 3;       // tiles
+const BOMB_SPEED = 17;       // tiles/s given to what is next to the bomb
+const BOMB_FUSE = 9;         // steps between a blast and the next in a chain
+
+function explode(bomb) {
+	var bombData = bomb.GetUserData();
+	if (bombData.exploded)
+		return;
+	bombData.exploded = true;
+	var cx = bomb.GetPosition().x;
+	var cy = bomb.GetPosition().y;
+	var broken = [];
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (b == bomb || !data)
+			continue;
+		var dx = b.GetPosition().x - cx;
+		var dy = b.GetPosition().y - cy;
+		var distance = Math.sqrt(dx * dx + dy * dy);
+		if (distance > BOMB_RADIUS)
+			continue;
+		if (data.type == "ice") {
+			if (!data.broken) {
+				data.broken = true;
+				shards(b.GetPosition().x * SCALE, b.GetPosition().y * SCALE);
+				broken.push(b);
+			}
+			continue;
+		}
+		if (b.GetType() != b2Body.b2_dynamicBody)
+			continue;
+		if (data.type == "bomb" && !data.exploded && !data.fuse)
+			data.fuse = BOMB_FUSE;
+		if (distance < 0.01) {
+			dx = 0;
+			dy = -1;
+			distance = 1;
+		}
+		var push = BOMB_SPEED * (1 - 0.7 * Math.min(distance, BOMB_RADIUS) / BOMB_RADIUS);
+		var velocity = b.GetLinearVelocity();
+		b.SetAwake(true);
+		// A little extra upwards, so things fly instead of scraping the floor
+		b.SetLinearVelocity(new b2Vec2(velocity.x + dx / distance * push, velocity.y + dy / distance * push - push * 0.2));
+		if (data.type != "ball")
+			b.SetAngularVelocity(b.GetAngularVelocity() + (dx < 0 ? -4 : 4));
+	}
+	for (var i = 0; i < broken.length; i++)
+		world.DestroyBody(broken[i]);
+	world.DestroyBody(bomb);
+	blast(cx * SCALE, cy * SCALE);
+	playBoom();
+}
+
+// PORTALS
+//
+// A level has two portals or none. A ball whose centre comes within
+// PORTAL_REACH of one appears on the other with the same velocity; only
+// balls travel. The portal it came out of ignores it until it has left, and
+// each ball can travel PORTAL_USES times: without that limit a ball falling
+// from one portal into the other below it would fall for ever.
+const PORTAL_REACH = 0.5;    // tiles
+const PORTAL_USES = 6;
+var portals = [];
+
+function usePortals() {
+	if (portals.length != 2)
+		return;
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		var data = b.GetUserData();
+		if (!data || data.type != "ball" || data.burst)
+			continue;
+		var at = b.GetPosition();
+		if (data.portalExit != null) {
+			var exit = portals[data.portalExit];
+			if ((at.x - exit.x) * (at.x - exit.x) + (at.y - exit.y) * (at.y - exit.y) < 1)
+				continue;
+			data.portalExit = null;
+		}
+		if ((data.portalUses || 0) >= PORTAL_USES)
+			continue;
+		for (var k = 0; k < 2; k++) {
+			var dx = at.x - portals[k].x;
+			var dy = at.y - portals[k].y;
+			if (dx * dx + dy * dy >= PORTAL_REACH * PORTAL_REACH)
+				continue;
+			var out = portals[1 - k];
+			puff(portals[k].x * SCALE, portals[k].y * SCALE);
+			puff(out.x * SCALE, out.y * SCALE);
+			b.SetPosition(new b2Vec2(out.x, out.y));
+			data.portalExit = 1 - k;
+			data.portalUses = (data.portalUses || 0) + 1;
+			data.trail = [];
+			playPortal();
+			break;
 		}
 	}
 }
@@ -1856,6 +2185,7 @@ function step() {
 	world.Step(STEP, 10, 10);
 	world.ClearForces();
 	touchSpecials();
+	usePortals();
 
 	var collected = [];
 	var allStopped = true;
@@ -1980,6 +2310,7 @@ function draw() {
 		context.drawImage(backgroundCanvas, 0, 0, WIDTH, HEIGHT);
 		drawClouds(context);
 		context.drawImage(tilesCanvas, 0, 0, WIDTH, HEIGHT);
+		drawPortals(context);
 	}
 
 	drawSling();
@@ -2000,6 +2331,14 @@ function draw() {
 		}
 		if (data.type == "block") {
 			drawBlock(b, data, watched, falling);
+			continue;
+		}
+		if (data.type == "bomb") {
+			context.save();
+			context.translate(position.x * SCALE, position.y * SCALE);
+			context.rotate(b.GetAngle());
+			drawBomb(context, !!data.fuse);
+			context.restore();
 			continue;
 		}
 		if (data.type == "trampoline" || data.type == "ice") {
@@ -2641,6 +2980,37 @@ function splash(x, y) {
 	}
 }
 
+// A bomb going off: a flash, a ring, and embers and smoke in every direction
+function blast(x, y) {
+	addParticle({ kind : "flash", x : x, y : y, vx : 0, vy : 0, gravity : 0, life : 16, span : 16, size : 62, colour : "255, 214, 110" });
+	addParticle({ kind : "ring", x : x, y : y, vx : 0, vy : 0, gravity : 0, life : 16, span : 16 });
+	for (var i = 0; i < 22; i++) {
+		var angle = i * Math.PI / 11 + Math.random() * 0.3;
+		var speed = 90 + Math.random() * 190;
+		addParticle({
+			kind : "drop", x : x, y : y,
+			vx : Math.cos(angle) * speed, vy : Math.sin(angle) * speed - 30,
+			gravity : 300, life : 30 + Math.random() * 14, span : 44,
+			size : 2.5 + Math.random() * 3.5,
+			colour : i % 3 == 0 ? "#5B5F70" : (i % 3 == 1 ? "#FF9A3C" : "#FFD63C")
+		});
+	}
+}
+
+// A portal swallowing or returning a ball: a small violet flash
+function puff(x, y) {
+	addParticle({ kind : "flash", x : x, y : y, vx : 0, vy : 0, gravity : 0, life : 14, span : 14, size : 30, colour : "170, 140, 255" });
+	for (var i = 0; i < 8; i++) {
+		var angle = i * Math.PI / 4;
+		addParticle({
+			kind : "drop", x : x, y : y,
+			vx : Math.cos(angle) * 70, vy : Math.sin(angle) * 70,
+			gravity : 0, life : 18, span : 18, size : 2.4,
+			colour : i % 2 ? "#B9A2FF" : "#7FE7FF"
+		});
+	}
+}
+
 // Paper falling from the top over the whole level
 const CONFETTI_COLOURS = ["#FF5A5F", "#FFC61A", "#4CC3FF", "#7AD860", "#C77DFF", "#FFFFFF"];
 
@@ -2704,6 +3074,12 @@ function drawParticles(ctx) {
 			ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - r * 1.8);
 			ctx.fill();
 			ctx.globalAlpha = 1;
+		} else if (p.kind == "flash") {
+			// A disc of light that grows as it fades
+			ctx.fillStyle = "rgba(" + p.colour + ", " + (0.75 * left) + ")";
+			ctx.beginPath();
+			ctx.arc(p.x, p.y, p.size * (1 - 0.6 * left), 0, Math.PI * 2);
+			ctx.fill();
 		} else if (p.kind == "drop") {
 			ctx.fillStyle = p.colour;
 			ctx.globalAlpha = Math.min(1, left * 3);
@@ -3149,11 +3525,20 @@ function drawSling() {
 	var vx = shot.x;
 	var vy = shot.y;
 	var obstacles = solidBodies();
+	var travelled = false;
 	context.save();
 	for (var i = 1; i <= PREVIEW_STEPS; i++) {
 		vy += GRAVITY * STEP;
 		x += vx * STEP;
 		y += vy * STEP;
+		// The line goes into a portal and comes out of the other
+		for (var k = 0; k < 2 && portals.length == 2 && !travelled; k++) {
+			if ((x - portals[k].x) * (x - portals[k].x) + (y - portals[k].y) * (y - portals[k].y) < PORTAL_REACH * PORTAL_REACH) {
+				x = portals[1 - k].x;
+				y = portals[1 - k].y;
+				travelled = true;
+			}
+		}
 		if (hitsSolid(obstacles, x, y))
 			break;
 		if (i % PREVIEW_DOT_EVERY == 0) {

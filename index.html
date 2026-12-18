@@ -334,13 +334,19 @@
 		letter-spacing: -1px;
 		white-space: nowrap;
 	}
+	/* Green, not gold: the gold stars have to stand out on it */
 	.levelTile.done {
-		background: linear-gradient(to bottom, #FFEB8A, #FFCB3D);
-		border-bottom-color: #DE9E00;
-		color: #7A4A00;
+		background: linear-gradient(to bottom, #5CC24A, #3A9A34);
+		border-bottom-color: #23701F;
+		color: #FFFFFF;
+		text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+	}
+	.levelTile.done .star.on {
+		fill: #FFDD33;
+		stroke: #17521A;
 	}
 	.levelTile.done .star:not(.on) {
-		fill: rgba(122, 74, 0, 0.2);
+		fill: rgba(0, 0, 0, 0.28);
 	}
 	.levelTile.locked {
 		background: rgba(255, 255, 255, 0.45);

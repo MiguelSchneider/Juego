@@ -193,6 +193,54 @@
 	    font-size: 30px;
 	    vertical-align: top;
 	}
+	/* Sound on / off: a speaker with waves, or with a cross when muted.
+	   The same button is in the bar of the game and in the menu. */
+	.button.soundButton {
+		background: none;
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
+		color: #FFCC00;
+		width: 44px;
+		height: 44px;
+		line-height: 44px;
+		vertical-align: top;
+	}
+	.soundIcon {
+		width: 30px;
+		height: 30px;
+		margin-top: 7px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		-webkit-filter: drop-shadow(1px 0 0 #AAAAAA);
+		filter: drop-shadow(1px 0 0 #AAAAAA);
+		pointer-events: none;
+	}
+	.soundIcon .speaker {
+		fill: currentColor;
+	}
+	.soundIcon .cross {
+		display: none;
+	}
+	.soundButton.muted .waves {
+		display: none;
+	}
+	.soundButton.muted .cross {
+		display: inline;
+	}
+	.soundButton.muted,
+	#controls .soundButton.muted {
+		color: #C8C8C8;
+	}
+	/* In the menu: above the right corner of the list of levels */
+	#menuPanel .soundButton {
+		position: absolute;
+		top: calc(5% - 22px);
+		right: 10%;
+	}
 	#controls {
 	    position: absolute;
 	    top: 0;
@@ -242,7 +290,7 @@
 		<div id="level" style="visibility:hidden"></div>
 		<div id="balls"></div>
 		<div id="controls">
-			<button type="button" class="button sym" onclick="restartLevel()">*</button><button type="button" class="button sym" onclick="initMenu()">p</button>
+			<button type="button" class="button soundButton" onclick="toggleSound()" aria-label="Sound"><svg class="soundIcon" viewBox="0 0 32 32" aria-hidden="true"><path class="speaker" d="M5 12h5l7-6v20l-7-6H5z"/><path class="waves" d="M21 12a5.5 5.5 0 0 1 0 8M24.5 8.5a10.5 10.5 0 0 1 0 15"/><path class="cross" d="M21.5 12.5l7 7M28.5 12.5l-7 7"/></svg></button><button type="button" class="button sym" onclick="restartLevel()">*</button><button type="button" class="button sym" onclick="initMenu()">p</button>
 		</div>
 	</div>
 	<canvas id="canvasDebug" width="300" height="480"></canvas>
@@ -251,6 +299,7 @@
 <div id="menuPanel" class="panel">
 	<div id="menu" class="info">
 	</div>
+	<button type="button" class="button soundButton" onclick="toggleSound()" aria-label="Sound"><svg class="soundIcon" viewBox="0 0 32 32" aria-hidden="true"><path class="speaker" d="M5 12h5l7-6v20l-7-6H5z"/><path class="waves" d="M21 12a5.5 5.5 0 0 1 0 8M24.5 8.5a10.5 10.5 0 0 1 0 15"/><path class="cross" d="M21.5 12.5l7 7M28.5 12.5l-7 7"/></svg></button>
 	<audio id="menuAudio" preload="auto">
 	  <source src="audio/menu_music.ogg" type="audio/ogg">
 	  <source src="audio/menu_music.mp3" type="audio/mpeg">

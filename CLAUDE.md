@@ -26,7 +26,7 @@ Set `debug = true` at the top of `scripts/game.js` to draw Box2D debug shapes in
 
 ## Architecture
 
-All game code is in `scripts/game.js`, loaded at the end of `index.html`; everything is a global. `index.html` holds the CSS, the overlay panels (menu, intro, passed, failed, final) and inline `onclick` handlers that call the globals `startGame`, `restartLevel`, `nextLevel`, `playAgain` and `initMenu`.
+All game code is in `scripts/game.js`, loaded at the end of `index.html`; everything is a global. `index.html` holds the CSS, the overlay panels (menu, intro, passed, failed, final) and inline `onclick` handlers that call the globals `startGame`, `restartLevel`, `nextLevel`, `playAgain`, `initMenu` and `toggleSound`.
 
 ### Levels and tiles
 
@@ -65,6 +65,8 @@ Static tiles (`group: "background"`) are not redrawn per frame: `createBackgroun
 ### Audio
 
 Browsers, iPhone in particular, only allow sound to start from a touch or click. `unlockAudio()` runs on every one of them: it resumes the Web Audio context used for the star sound and starts the menu music if it is wanted (`musicWanted`). The music plays only while the menu is shown.
+
+The speaker button (`.soundButton`, an inline SVG that appears twice in `index.html`: in the bar of the game and in the menu panel, because the panels cover the bar) calls `toggleSound()`. `soundOn` silences both the music and the star sound and is kept in `localStorage["sound"]` (`"off"` when muted); `showSound()` updates both buttons.
 
 ### Progress
 

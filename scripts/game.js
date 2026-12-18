@@ -591,12 +591,21 @@ var audioControl = document.getElementById("menuAudio");
 var audioStar = document.getElementById("starAudio");
 
 var musicWanted = false;
+
+// The player can switch all the sound off with the speaker button.
+// The choice is kept in localStorage["sound"] ("off" when muted).
+var soundOn = true;
+try {
+	soundOn = localStorage.getItem("sound") != "off";
+} catch (err) {}
 var audioContext = null;
 var starBuffer = null;
 var starBufferRequested = false;
 
 function playMusic() {
 	musicWanted = true;
+	if (!soundOn)
+		return;
 	audioControl.loop = true;
 	try {
 		var p = audioControl.play();
@@ -649,15 +658,43 @@ function unlockAudio() {
 			loadStarBuffer();
 		} catch (err) {}
 	}
-	if (musicWanted && audioControl.paused)
+	if (soundOn && musicWanted && audioControl.paused)
 		playMusic();
 }
+
+function showSound() {
+	var buttons = document.querySelectorAll(".soundButton");
+	for (var i = 0; i < buttons.length; i++) {
+		if (soundOn)
+			buttons[i].classList.remove("muted");
+		else
+			buttons[i].classList.add("muted");
+		buttons[i].setAttribute("aria-label", soundOn ? "Sound on: switch off" : "Sound off: switch on");
+	}
+}
+
+// Button of index.html
+function toggleSound() {
+	soundOn = !soundOn;
+	try {
+		localStorage.setItem("sound", soundOn ? "on" : "off");
+	} catch (err) {}
+	showSound();
+	if (!soundOn)
+		audioControl.pause();
+	else if (musicWanted)
+		playMusic();
+}
+
+showSound();
 
 document.addEventListener('touchend', unlockAudio, true);
 document.addEventListener('mousedown', unlockAudio, true);
 document.addEventListener('click', unlockAudio, true);
 
 function playStarSound() {
+	if (!soundOn)
+		return;
 	if (audioContext && starBuffer && audioContext.state == "running") {
 		try {
 			var source = audioContext.createBufferSource();

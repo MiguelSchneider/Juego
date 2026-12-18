@@ -904,6 +904,97 @@ document.addEventListener('touchend', unlockAudio, true);
 document.addEventListener('mousedown', unlockAudio, true);
 document.addEventListener('click', unlockAudio, true);
 
+// The other sounds are not files: they are short notes made with Web Audio.
+// There are few of them on purpose, and the ones of the knocks are limited
+// (see playBounce and playThud) so a pile of blocks falling is not a racket.
+
+// One note that slides from one pitch to another and fades out.
+//   type      "sine", "triangle"...
+//   from, to  pitch at the start and at the end, in Hz
+//   duration  seconds
+//   volume    0 to 1; these sounds stay below 0.2
+//   delay     seconds from now
+function tone(type, from, to, duration, volume, delay) {
+	if (!soundOn || !audioContext || audioContext.state != "running")
+		return;
+	try {
+		var start = audioContext.currentTime + (delay || 0);
+		var oscillator = audioContext.createOscillator();
+		var gain = audioContext.createGain();
+		oscillator.type = type;
+		oscillator.frequency.setValueAtTime(from, start);
+		oscillator.frequency.exponentialRampToValueAtTime(to, start + duration);
+		gain.gain.setValueAtTime(0.0001, start);
+		gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+		gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+		oscillator.connect(gain);
+		gain.connect(audioContext.destination);
+		oscillator.start(start);
+		oscillator.stop(start + duration + 0.02);
+	} catch (err) {}
+}
+
+// Pulling back: a soft click each time the power passes one of STRETCH_NOTCHES
+// marks, higher the further it is pulled, like a rubber band being tightened
+const STRETCH_NOTCHES = 8;
+var stretchNotch = 0;
+
+function playStretch(power) {
+	var notch = Math.floor(power * STRETCH_NOTCHES + 0.001);
+	if (notch > stretchNotch)
+		tone("triangle", 210 + notch * 42, 240 + notch * 42, 0.06, 0.05);
+	stretchNotch = notch;
+}
+
+// Letting go: a "boing" that goes up, higher and louder with the power
+function playLaunch(power) {
+	tone("sine", 170, 420 + 520 * power, 0.17, 0.09 + 0.09 * power);
+	tone("triangle", 340, 840 + 1040 * power, 0.17, 0.03 + 0.03 * power);
+}
+
+// Counted in physics steps, so the limits do not depend on the frame rate
+var soundStep = 0;
+var lastBounceStep = -100;
+var lastThudStep = -100;
+
+// The character bouncing: a "bloop", softer for softer bounces.
+// At most one every BOUNCE_SOUND_GAP steps.
+const BOUNCE_SOUND_GAP = 6;
+
+function playBounce(hit) {
+	if (soundStep - lastBounceStep < BOUNCE_SOUND_GAP)
+		return;
+	lastBounceStep = soundStep;
+	var strength = Math.min(1, hit / 22);
+	tone("sine", 330 + 260 * strength, 170 + 90 * strength, 0.12, 0.05 + 0.12 * strength);
+}
+
+// A block knocked: a low, dull "thud". One for all the blocks every
+// THUD_SOUND_GAP steps, and only for knocks that deserve it.
+const THUD_SOUND_GAP = 10;
+const THUD_HIT = 5;
+
+function playThud(hit) {
+	if (hit < THUD_HIT || soundStep - lastThudStep < THUD_SOUND_GAP)
+		return;
+	lastThudStep = soundStep;
+	var strength = Math.min(1, hit / 20);
+	tone("triangle", 150 + 40 * strength, 62, 0.16, 0.06 + 0.1 * strength);
+}
+
+// Level passed: four notes going up, after the sound of the last star
+function playPassed() {
+	var notes = [523, 659, 784, 1047];
+	for (var i = 0; i < notes.length; i++)
+		tone("triangle", notes[i], notes[i], i == notes.length - 1 ? 0.32 : 0.12, 0.11, 0.28 + i * 0.1);
+}
+
+// Level failed: two notes going down, the second one sagging
+function playFailed() {
+	tone("triangle", 330, 311, 0.22, 0.11, 0.05);
+	tone("triangle", 247, 185, 0.45, 0.11, 0.3);
+}
+
 function playStarSound() {
 	if (!soundOn)
 		return;
@@ -1273,6 +1364,7 @@ function loop(time) {
 }
 
 function step() {
+	soundStep++;
 	world.Step(STEP, 10, 10);
 	world.ClearForces();
 
@@ -1445,6 +1537,7 @@ function animateBall(body, data) {
 		if (hit > BOUNCE_HIT) {
 			data.squash = Math.min(1, hit / 22);
 			data.squashAngle = Math.atan2(iy, ix);
+			playBounce(hit);
 		}
 	}
 	data.vx = velocity.x;
@@ -1823,8 +1916,10 @@ function animateBlock(body, data) {
 		var ix = velocity.x - data.vx;
 		var iy = velocity.y - data.vy - GRAVITY * STEP;
 		var hit = Math.sqrt(ix * ix + iy * iy);
-		if (hit > BOUNCE_HIT)
+		if (hit > BOUNCE_HIT) {
 			data.ouch = OUCH_STEPS;
+			playThud(hit);
+		}
 		if (hit > JELLY_HIT) {
 			var amount = JELLY_MAX * Math.min(1, hit / JELLY_FULL_HIT);
 			// A weaker knock does not interrupt a bigger wobble
@@ -2219,6 +2314,7 @@ function levelPassed() {
 
 	// The stars of this attempt
 	fillStars(document.getElementById("rating"), score);
+	playPassed();
 	document.getElementById("passedLevel").style.visibility = '';
 	document.getElementById("passedLevel_info").classList.add('info_move');
 }
@@ -2227,6 +2323,7 @@ function levelFailed() {
 	stopLoop();
 	cancelDrag();
 	draw();
+	playFailed();
 	document.getElementById("failedLevel").style.display = '';
 }
 
@@ -2273,6 +2370,10 @@ function setAim(clientX, clientY) {
 		return;
 	posXf = point.x;
 	posYf = point.y;
+	if (dragActive && canLaunch()) {
+		var shot = launchVelocity();
+		playStretch(shot ? shot.power : 0);
+	}
 }
 
 // The shot the current drag would give: velocity in tiles per second and
@@ -2295,6 +2396,7 @@ function launchVelocity() {
 }
 
 function cancelDrag() {
+	stretchNotch = 0;
 	dragActive = false;
 	dragStarted = false;
 	dragTouchId = null;
@@ -2336,8 +2438,10 @@ function launchBall(vx, vy) {
 
 function endDrag() {
 	var shot = dragActive && dragStarted && canLaunch() ? launchVelocity() : null;
-	if (shot)
+	if (shot) {
 		launchBall(shot.x, shot.y);
+		playLaunch(shot.power);
+	}
 	cancelDrag();
 }
 

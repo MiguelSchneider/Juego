@@ -86,6 +86,8 @@ Levels are numbered from 1 for the player (menu tiles and the `Level:` label of 
 
 Browsers, iPhone in particular, only allow sound to start from a touch or click. `unlockAudio()` runs on every one of them: it resumes the Web Audio context used for the star sound and starts the menu music if it is wanted (`musicWanted`). The music plays only while the menu is shown.
 
+Apart from the music and the star (files), the sounds are short notes synthesised by `tone()`: clicks while pulling back (`playStretch()`, one per notch of power), a boing on release (`playLaunch()`), a bloop when the character bounces (`playBounce()`), a thud when a block is knocked hard (`playThud()`) and two little tunes (`playPassed()`, `playFailed()`). They are few and quiet on purpose (the owner asked for subtle, not a racket): bounces and thuds are limited to one every `BOUNCE_SOUND_GAP` / `THUD_SOUND_GAP` physics steps, counted with `soundStep`. Keep that restraint when adding sounds.
+
 The speaker button (`.soundButton`, an inline SVG that appears twice in `index.html`: in the bar of the game and in the menu panel, because the panels cover the bar) calls `toggleSound()`. `soundOn` silences both the music and the star sound and is kept in `localStorage["sound"]` (`"off"` when muted); `showSound()` updates both buttons.
 
 ### Progress

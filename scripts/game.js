@@ -18,6 +18,14 @@ b2DebugDraw = Box2D.Dynamics.b2DebugDraw;
 // Canvas
 var canvasDebug = document.getElementById('canvasDebug');
 var context = canvasDebug.getContext("2d");
+
+// The game is drawn in a space of WIDTH x HEIGHT units (30 per tile) whatever
+// the size of the canvas on screen. The canvases have "resolution" pixels per
+// unit, set by fitStage() from the size on screen, so the drawing is sharp.
+const WIDTH = 300;
+const HEIGHT = 480;
+const MAX_RESOLUTION = 3;
+var resolution = 1;
 var debugDraw = new b2DebugDraw();
 
 // Physics steps per second, and the fixed time step
@@ -546,13 +554,26 @@ var gameObjects = new Array (
 
 // The static tiles are painted once per level on this canvas
 var backgroundCanvas = document.createElement('canvas');
-backgroundCanvas.width = canvasDebug.width;
-backgroundCanvas.height = canvasDebug.height;
 var backgroundContext = backgroundCanvas.getContext("2d");
 var tilesCanvas = document.createElement('canvas');
-tilesCanvas.width = canvasDebug.width;
-tilesCanvas.height = canvasDebug.height;
 var tilesContext = tilesCanvas.getContext("2d");
+
+function setResolution(value) {
+	resolution = value;
+	var canvases = [canvasDebug, backgroundCanvas, tilesCanvas];
+	for (var i = 0; i < canvases.length; i++) {
+		canvases[i].width = Math.round(WIDTH * value);
+		canvases[i].height = Math.round(HEIGHT * value);
+	}
+	// Resizing a canvas resets its context
+	backgroundContext.setTransform(value, 0, 0, value, 0, 0);
+	tilesContext.setTransform(value, 0, 0, value, 0, 0);
+	if (typeof world != "undefined" && world) {
+		createBackground();
+		if (!running)
+			draw();
+	}
+}
 
 function imageReady(img) {
 	return img && img.complete && img.naturalWidth > 0;
@@ -577,22 +598,22 @@ function loadImages() {
 // kept pale so the character, the stars and the dotted preview stand out.
 // Hills and sun change a little from one level to the next.
 function hills(ctx, base, height, phase, colour) {
-	var w = backgroundCanvas.width;
+	var w = WIDTH;
 	ctx.fillStyle = colour;
 	ctx.beginPath();
-	ctx.moveTo(0, backgroundCanvas.height);
+	ctx.moveTo(0, HEIGHT);
 	for (var x = 0; x <= w; x += 6) {
 		var y = base - height * (0.6 * Math.sin(x * 0.021 + phase) + 0.4 * Math.sin(x * 0.047 + phase * 2.3));
 		ctx.lineTo(x, y);
 	}
-	ctx.lineTo(w, backgroundCanvas.height);
+	ctx.lineTo(w, HEIGHT);
 	ctx.closePath();
 	ctx.fill();
 }
 
 function drawScenery(ctx) {
-	var w = backgroundCanvas.width;
-	var h = backgroundCanvas.height;
+	var w = WIDTH;
+	var h = HEIGHT;
 
 	var sky = ctx.createLinearGradient(0, 0, 0, h);
 	sky.addColorStop(0, "#8ED6FF");
@@ -626,7 +647,7 @@ function drawCloud(ctx, x, y, size) {
 
 function drawClouds(ctx) {
 	var seconds = Date.now() / 1000;
-	var span = backgroundCanvas.width + 120;
+	var span = WIDTH + 120;
 	ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
 	for (var i = 0; i < 4; i++) {
 		var speed = 2.2 + i * 1.1;
@@ -640,7 +661,7 @@ function createBackground() {
 	drawScenery(backgroundContext);
 
 	var ctx = tilesContext;
-	ctx.clearRect(0, 0, tilesCanvas.width, tilesCanvas.height);
+	ctx.clearRect(0, 0, WIDTH, HEIGHT);
 	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
 		var data = b.GetUserData();
 		if (data && data.group == "background" && imageReady(data.imgObj)) {
@@ -1254,13 +1275,14 @@ function slowDown(body) {
 }
 
 function draw() {
-	context.clearRect(0, 0, canvasDebug.width, canvasDebug.height);
+	context.setTransform(resolution, 0, 0, resolution, 0, 0);
+	context.clearRect(0, 0, WIDTH, HEIGHT);
 	if (debug)
 		world.DrawDebugData();
 	else {
-		context.drawImage(backgroundCanvas, 0, 0);
+		context.drawImage(backgroundCanvas, 0, 0, WIDTH, HEIGHT);
 		drawClouds(context);
-		context.drawImage(tilesCanvas, 0, 0);
+		context.drawImage(tilesCanvas, 0, 0, WIDTH, HEIGHT);
 	}
 
 	drawSling();
@@ -2049,7 +2071,7 @@ function solidBodies() {
 
 // Does a ball centred at (x, y) touch one of them, or leave the level?
 function hitsSolid(list, x, y) {
-	if (x < 0 || y < 0 || x > canvasDebug.width / SCALE || y > canvasDebug.height / SCALE)
+	if (x < 0 || y < 0 || x > WIDTH / SCALE || y > HEIGHT / SCALE)
 		return true;
 	for (var i = 0; i < list.length; i++) {
 		var dx = Math.max(Math.abs(x - list[i].x) - 0.5, 0);
@@ -2107,8 +2129,8 @@ function canvasPoint(clientX, clientY) {
 	if (!rect.width || !rect.height)
 		return null;
 	return {
-		x : (clientX - rect.left) * canvasDebug.width / rect.width,
-		y : (clientY - rect.top) * canvasDebug.height / rect.height
+		x : (clientX - rect.left) * WIDTH / rect.width,
+		y : (clientY - rect.top) * HEIGHT / rect.height
 	};
 }
 
@@ -2297,16 +2319,22 @@ function fitStage() {
 	var stage = document.getElementById("stage");
 	var viewWidth = window.innerWidth;
 	var viewHeight = window.innerHeight;
-	var scale = Math.min(viewWidth / canvasDebug.width, (viewHeight - HEAD_HEIGHT) / canvasDebug.height);
+	var scale = Math.min(viewWidth / WIDTH, (viewHeight - HEAD_HEIGHT) / HEIGHT);
 	if (!(scale > 0))
 		return;
-	var width = Math.floor(canvasDebug.width * scale);
-	var height = Math.floor(canvasDebug.height * scale);
+	var width = Math.floor(WIDTH * scale);
+	var height = Math.floor(HEIGHT * scale);
 
 	stage.style.width = width + "px";
 	stage.style.height = (height + HEAD_HEIGHT) + "px";
 	stage.style.left = Math.round((viewWidth - width) / 2) + "px";
 	stage.style.top = Math.round((viewHeight - height - HEAD_HEIGHT) / 2) + "px";
+
+	// As many pixels as the screen has, in steps of a quarter so it rarely changes
+	var wanted = scale * (window.devicePixelRatio || 1);
+	wanted = Math.max(1, Math.min(MAX_RESOLUTION, Math.ceil(wanted * 4) / 4));
+	if (wanted != resolution)
+		setResolution(wanted);
 }
 
 window.addEventListener('resize', fitStage, false);

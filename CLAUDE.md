@@ -43,7 +43,7 @@ All game code is in `scripts/game.js`, loaded at the end of `index.html`; everyt
 
 Codes above 0 index into `gameObjects` as `code - 1`, so the order of `gameObjects` is tied to the level data. Each body carries a copy of its `gameObjects` entry as user data, which is what `step()` and `draw()` read (`type`, `group`, `imgObj`).
 
-One tile is 1 Box2D unit and 30 px (`SCALE`). The canvas is 300×480 px. The launch point is the top-left corner of the `-1` cell, not its centre: the marker, the slingshot and the new ball all use `(col * 30, row * 30)`.
+One tile is 1 Box2D unit and 30 px (`SCALE`). The game is drawn in a space of 300×480 units (`WIDTH`, `HEIGHT`), which is not the size of the canvas in pixels: `fitStage()` calls `setResolution()` so the canvases have as many pixels as the screen shows (up to `MAX_RESOLUTION` per unit) and `draw()` scales its context by `resolution`. Use `WIDTH`/`HEIGHT`, never `canvasDebug.width`, for game coordinates. The launch point is the top-left corner of the `-1` cell, not its centre: the marker, the slingshot and the new ball all use `(col * 30, row * 30)`.
 
 ### Flow
 

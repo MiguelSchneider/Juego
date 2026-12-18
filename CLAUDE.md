@@ -98,6 +98,10 @@ The speaker button (`.soundButton`, an inline SVG that appears twice in `index.h
 
 `images/icons/icon.svg` is the source of the app icon (the character on green) and `images/icons/favicon.svg` is the favicon (the character alone); both repeat by hand the shapes of `drawGota()`. `Icon.png` (128), `iPhoneIcon.png` (180, the home-screen icon on iPhone) and `Icon512.png` are made from `icon.svg` with `qlmanage -t -s 512 -o <dir> icon.svg` and `sips -z`. An iPhone keeps the icon it had when the game was added to the home screen; it has to be added again to get a new one.
 
+## Pictures of the README
+
+`docs/` holds the pictures of `README.md` and is not part of the game (it is not in the offline lists). The four screenshots are 375×812 captures of the game. `how-to-play.png` and `gameplay.png` are animated PNGs (GitHub has no problem with them): the first is `drawHero()` drawn frame by frame, the second a real winning shot on level 2. They were recorded in the browser, frame by frame, and joined by a small script; they have to be recorded again if the look of the game changes.
+
 ## Leftovers to be aware of
 
 - `scripts/game copy.js` is an older copy of the game script and is not loaded by anything; edit `scripts/game.js`.

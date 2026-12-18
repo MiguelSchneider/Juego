@@ -1,10 +1,39 @@
-# Bouncer
+<h1 align="center">
+  <img src="images/icons/Icon.png" width="96" alt=""><br>
+  Bouncer
+</h1>
 
-A small physics puzzle game for the phone: launch Gota, a bouncy drop of jelly, and collect all the stars.
+<p align="center">
+  A small physics puzzle game for the phone:<br>
+  fling <b>Gota</b>, a bouncy drop of jelly, and grab every star.
+</p>
 
-**Play it now: <https://miguelschneider.github.io/Juego/>**
+<p align="center">
+  <a href="https://miguelschneider.github.io/Juego/"><b>▶ Play it now: miguelschneider.github.io/Juego</b></a>
+</p>
 
-It is made for a mobile phone held upright. Open the link in your phone's browser and play with your finger. It also works with a mouse in a desktop browser.
+<p align="center">
+  <img src="docs/how-to-play.png" width="450" alt="Gota is pulled back from its ring, a dotted line shows the path to a star, and it is launched along it">
+</p>
+
+It is made for a mobile phone held upright. Open the link in your phone's browser and play with your finger. It also works with a mouse in a desktop browser. There is nothing to install and it is free.
+
+## What it looks like
+
+| Start | Choose a level | Aim and shoot | Level passed |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/start.png" width="190" alt="Start screen with the instructions"> | <img src="docs/levels.png" width="190" alt="Grid of the 20 levels with the stars won in each"> | <img src="docs/level.png" width="190" alt="A level with a tower of blocks while a shot is being aimed"> | <img src="docs/passed.png" width="190" alt="Well done card with three stars"> |
+
+A whole shot, from pulling back to the last star:
+
+<p align="center">
+  <img src="docs/gameplay.png" width="300" alt="A level being played: the shot is aimed, Gota is launched, bounces and collects the stars">
+</p>
+
+- **Gota** stretches when it flies, squashes when it bounces and smiles when it gets a star.
+- **The orange blocks** are made of jelly: they watch the ball, scream when they fall and wobble when they are hit.
+- **20 levels**, with walls that bounce, grass that does not, and stars that fall if you knock away what holds them.
+- Sound effects and music, with a button to switch them off.
 
 ## How to play
 

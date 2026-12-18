@@ -44,8 +44,13 @@ const MAX_LAUNCH_SPEED = 30;
 // How far the ball is drawn pulled back at full stretch, in canvas pixels.
 // Much less than the pull of the finger, so it fits next to a wall.
 const MAX_STRETCH = 48;
-// Distance from the launch point to each end of the rubber band
-const SLING_RADIUS = 17;
+// The fork of the slingshot, in canvas pixels from the launch point: its two
+// tips (where the rubber bands are tied) are FORK_HALF_WIDTH to each side and
+// FORK_TIP_Y above. It fits in the four empty cells around the launch point.
+const FORK_HALF_WIDTH = 18;
+const FORK_TIP_Y = -7;
+// Half the angle of the leather pouch around the back of the ball
+const POUCH_ANGLE = 0.75;
 
 // The dotted line shows this many physics steps of the flight, or less if it
 // reaches a wall or a block first
@@ -587,22 +592,9 @@ function createBackground() {
 		}
 	}
 
-	// Mark where the ball is launched from: the ring of the slingshot and a faded ball
-	if (ball.CenterX !== null) {
-		ctx.save();
-		ctx.strokeStyle = "rgba(90, 50, 16, 0.55)";
-		ctx.lineWidth = 3;
-		ctx.beginPath();
-		ctx.arc(ball.CenterX * SCALE, ball.CenterY * SCALE, SLING_RADIUS, 0, Math.PI * 2);
-		ctx.stroke();
-		ctx.restore();
-	}
-	if (imageReady(ballImage) && ball.CenterX !== null) {
-		ctx.save();
-		ctx.globalAlpha = 0.4;
-		ctx.drawImage(ballImage, ball.CenterX * SCALE - 15, ball.CenterY * SCALE - 15, 30, 30);
-		ctx.restore();
-	}
+	// The wooden fork of the slingshot, where the ball is launched from
+	if (ball.CenterX !== null)
+		drawFork(ctx, ball.CenterX * SCALE, ball.CenterY * SCALE);
 }
 
 debugDraw.SetSprite(context);
@@ -1160,20 +1152,97 @@ function draw() {
 	}
 }
 
+// A line drawn twice, dark and wide and then lighter and narrower, so it has an edge
+function strokeTwice(ctx, width, dark, light) {
+	ctx.lineWidth = width;
+	ctx.strokeStyle = dark;
+	ctx.stroke();
+	ctx.lineWidth = Math.max(width - 2.2, 0.8);
+	ctx.strokeStyle = light;
+	ctx.stroke();
+}
+
+// The fork: a U that holds the ball, on a short handle. Painted once per level
+// on the background.
+function drawFork(ctx, cx, cy) {
+	var w = FORK_HALF_WIDTH;
+	ctx.save();
+	ctx.lineCap = 'round';
+	ctx.lineJoin = 'round';
+
+	ctx.beginPath();
+	ctx.moveTo(cx - w, cy + FORK_TIP_Y);
+	ctx.lineTo(cx - w, cy + 4);
+	ctx.quadraticCurveTo(cx - w, cy + 19, cx, cy + 19);
+	ctx.quadraticCurveTo(cx + w, cy + 19, cx + w, cy + 4);
+	ctx.lineTo(cx + w, cy + FORK_TIP_Y);
+	ctx.moveTo(cx, cy + 19);
+	ctx.lineTo(cx, cy + 27);
+	strokeTwice(ctx, 6.5, "#5B3413", "#B97A3C");
+
+	// A streak of light along the left side of the wood
+	ctx.beginPath();
+	ctx.moveTo(cx - w - 0.8, cy + FORK_TIP_Y + 2);
+	ctx.lineTo(cx - w - 0.8, cy + 5);
+	ctx.moveTo(cx - 0.8, cy + 21);
+	ctx.lineTo(cx - 0.8, cy + 26);
+	ctx.lineWidth = 1.2;
+	ctx.strokeStyle = "rgba(255, 226, 170, 0.75)";
+	ctx.stroke();
+
+	// The bindings of the rubber bands on both tips
+	ctx.beginPath();
+	ctx.moveTo(cx - w, cy + FORK_TIP_Y);
+	ctx.lineTo(cx - w, cy + FORK_TIP_Y + 3);
+	ctx.moveTo(cx + w, cy + FORK_TIP_Y);
+	ctx.lineTo(cx + w, cy + FORK_TIP_Y + 3);
+	ctx.lineWidth = 7.5;
+	ctx.strokeStyle = "#3A1E0C";
+	ctx.stroke();
+	ctx.restore();
+}
+
+function drawRubber(x1, y1, x2, y2, width) {
+	context.beginPath();
+	context.moveTo(x1, y1);
+	context.lineTo(x2, y2);
+	strokeTwice(context, width, "#2E1606", "#8A4A24");
+}
+
+// The slingshot at rest: the slack rubber band and, if there is a ball left
+// to launch, that ball sitting in the fork
+function drawSlingAtRest() {
+	var cx = ball.CenterX * SCALE;
+	var cy = ball.CenterY * SCALE;
+	var loaded = launchedBalls < MAX_BALLS;
+
+	context.save();
+	context.lineCap = 'round';
+	context.beginPath();
+	context.moveTo(cx - FORK_HALF_WIDTH, cy + FORK_TIP_Y + 1);
+	// It hangs when it is empty, and goes round the back of the ball when it is not
+	context.quadraticCurveTo(cx, cy + (loaded ? -4 : 9), cx + FORK_HALF_WIDTH, cy + FORK_TIP_Y + 1);
+	strokeTwice(context, 4, "#2E1606", "#8A4A24");
+	context.restore();
+
+	if (loaded && !debug && imageReady(ballImage))
+		context.drawImage(ballImage, cx - 15, cy - 15, 30, 30);
+}
+
 // The stretched slingshot and the dotted line of the flight, while dragging
 function drawSling() {
 	var shot = launchVelocity();
-	if (!shot)
+	if (!shot) {
+		drawSlingAtRest();
 		return;
+	}
 
 	var cx = ball.CenterX * SCALE;
 	var cy = ball.CenterY * SCALE;
 	var speed = Math.sqrt(shot.x * shot.x + shot.y * shot.y);
-	// Unit vector of the launch, and its perpendicular
+	// Unit vector of the launch
 	var ux = shot.x / speed;
 	var uy = shot.y / speed;
-	var px = -uy;
-	var py = ux;
 
 	// The ball goes back, away from where it will fly
 	var stretch = shot.power * MAX_STRETCH;
@@ -1187,8 +1256,6 @@ function drawSling() {
 	var vy = shot.y;
 	var obstacles = solidBodies();
 	context.save();
-	context.lineWidth = 1;
-	context.strokeStyle = "rgba(60, 60, 60, 0.7)";
 	for (var i = 1; i <= PREVIEW_STEPS; i++) {
 		vy += GRAVITY * STEP;
 		x += vx * STEP;
@@ -1196,32 +1263,53 @@ function drawSling() {
 		if (hitsSolid(obstacles, x, y))
 			break;
 		if (i % PREVIEW_DOT_EVERY == 0) {
-			var radius = 4.2 - 2.2 * i / PREVIEW_STEPS;
-			context.fillStyle = "rgba(255, 255, 255, " + (0.95 - 0.5 * i / PREVIEW_STEPS) + ")";
+			var fade = i / PREVIEW_STEPS;
+			var radius = 4 - 2.2 * fade;
+			// A soft shadow under each dot, so they read on any background
+			context.fillStyle = "rgba(40, 70, 40, " + (0.35 - 0.2 * fade) + ")";
+			context.beginPath();
+			context.arc(x * SCALE + 1, y * SCALE + 1.5, radius, 0, Math.PI * 2);
+			context.fill();
+			context.fillStyle = "rgba(255, 255, 255, " + (1 - 0.45 * fade) + ")";
 			context.beginPath();
 			context.arc(x * SCALE, y * SCALE, radius, 0, Math.PI * 2);
 			context.fill();
-			context.stroke();
 		}
 	}
 	context.restore();
 
-	// Rubber band: from both sides of the ring to the back of the ball.
-	// It gets thinner as it stretches.
+	// The pouch goes round the back of the ball; a rubber band runs from each
+	// end of it to a tip of the fork. They get thinner as they stretch.
+	var back = Math.atan2(-uy, -ux);
+	var e1x = bx + Math.cos(back + POUCH_ANGLE) * 15;
+	var e1y = by + Math.sin(back + POUCH_ANGLE) * 15;
+	var e2x = bx + Math.cos(back - POUCH_ANGLE) * 15;
+	var e2y = by + Math.sin(back - POUCH_ANGLE) * 15;
+	var leftX = cx - FORK_HALF_WIDTH;
+	var rightX = cx + FORK_HALF_WIDTH;
+	var tipY = cy + FORK_TIP_Y + 1;
+	// Each end goes to the tip that keeps the bands from crossing
+	var straight = Math.abs(e1x - leftX) + Math.abs(e2x - rightX);
+	var crossed = Math.abs(e2x - leftX) + Math.abs(e1x - rightX);
+	if (crossed < straight) {
+		var t = e1x; e1x = e2x; e2x = t;
+		t = e1y; e1y = e2y; e2y = t;
+	}
+	var width = 4.6 - 1.6 * shot.power;
+
 	context.save();
-	context.strokeStyle = "#5A3210";
-	context.lineWidth = 4.5 - 2 * shot.power;
 	context.lineCap = 'round';
-	context.lineJoin = 'round';
-	context.beginPath();
-	context.moveTo(cx + px * SLING_RADIUS, cy + py * SLING_RADIUS);
-	context.lineTo(bx - ux * 15, by - uy * 15);
-	context.lineTo(cx - px * SLING_RADIUS, cy - py * SLING_RADIUS);
-	context.stroke();
-	context.restore();
+	drawRubber(leftX, tipY, e1x, e1y, width);
+	drawRubber(rightX, tipY, e2x, e2y, width);
 
 	if (!debug && imageReady(ballImage))
 		context.drawImage(ballImage, bx - 15, by - 15, 30, 30);
+
+	// Leather pouch
+	context.beginPath();
+	context.arc(bx, by, 15.5, back - POUCH_ANGLE, back + POUCH_ANGLE);
+	strokeTwice(context, 6, "#3A1E0C", "#7A4A22");
+	context.restore();
 }
 
 // Centres (in tiles) of everything a ball bounces on: walls, floors and blocks

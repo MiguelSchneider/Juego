@@ -32,7 +32,7 @@ A whole shot, from pulling back to the last star:
 
 - **Gota** stretches when it flies, squashes when it bounces and smiles when it gets a star.
 - **The orange blocks** are made of jelly: they watch the ball, scream when they fall and wobble when they are hit.
-- **34 levels**, with walls that bounce, grass that does not, and stars that fall if you knock away what holds them. The later ones add trampolines that throw Gota high into the air, ice that breaks at the first knock, spikes that burst it, bombs that blow everything around them away and portals that take it from one place to another.
+- **80 levels in 8 worlds**, with walls that bounce, grass that does not, and stars that fall if you knock away what holds them. The later ones add trampolines that throw Gota high into the air, ice that breaks at the first knock, spikes that burst it, bombs that blow everything around them away and portals that take it from one place to another.
 - Sound effects and music, with a button to switch them off.
 
 ## How to play
@@ -44,9 +44,20 @@ A whole shot, from pulling back to the last star:
 - You have three balls per level. The fewer you use, the better the rating: three stars with the first ball, two with the second, one with the third.
 - The level is lost when the three balls have been launched, everything has stopped moving and stars remain. Use the restart button at the top to try again, or the menu button to choose another level.
 
-There are 34 levels. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
+There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens when you have enough stars from the worlds before it (12 for each of them), so it pays to go back and win a level with fewer balls. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
 
-Levels 21 onwards have more pieces:
+| World | New piece |
+|---|---|
+| 1 Meadow | walls, grass and stars |
+| 2 Block Hills | blocks |
+| 3 Bouncy Valley | trampolines |
+| 4 Frozen Peaks | ice |
+| 5 Boom Canyon | bombs |
+| 6 Thorn Woods | spikes |
+| 7 Portal Night | portals |
+| 8 Grand Tour | everything at once |
+
+The pieces:
 
 - **Trampoline:** a ball that lands on it is thrown high up, however gently it fell. Each trampoline does it three times for each ball, then it gets tired.
 - **Ice:** it holds whatever is on it until a ball hits it; then it breaks and what it held falls.

@@ -484,6 +484,197 @@ const Levels = new Array (
 		 [1, 0, 0, 0, 0, 2, 2, 2, 0, 1], 
 		 [1, 3, 0, 0, 0, 2, 2, 2, 0, 1], 
 		 [1, 4, 4, 4, 4, 4, 4, 4, 4, 1]
+		],
+		// ---- Second world: trampolines (5), ice (6) and spikes (7) ----
+		// 20: Boing
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 3, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 4, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 3, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 4, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 4, 4, 4, 4, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, -1, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 5, 5, 0, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 21: Over the wall
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 3, 0, 0, 0, 0, 0, 0, 3, 1], 
+		 [1, 4, 0, 0, 0, 0, 0, 0, 4, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, -1, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 1, 0, 0, 0, 1], 
+		 [1, 5, 0, 0, 0, 1, 0, 0, 5, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 22: Thin ice
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, -1, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 3, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 6, 0, 0, 0, 0, 3, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 6, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 3, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 6, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 23: Icebox
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 1, 1, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 1, 3, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 1, 6, 1, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, -1, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 24: Ouch
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, -1, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 3, 0, 0, 0, 0, 3, 0, 1], 
+		 [1, 0, 4, 0, 0, 0, 0, 4, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 3, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 4, 4, 4, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 7, 7, 7, 7, 7, 7, 7, 7, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 25: Hot floor
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 3, 0, 0, 0, 0, 3, 0, 1], 
+		 [1, 0, 4, 0, 0, 0, 0, 4, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, -1, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 7, 7, 7, 5, 5, 7, 7, 7, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 26: Guarded
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, -1, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 7, 3, 7, 0, 0, 0, 0, 1], 
+		 [1, 0, 4, 4, 4, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 7, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 3, 7, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 4, 4, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 3, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 4, 0, 0, 5, 5, 0, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 27: Bridge
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, -1, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 2, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 2, 3, 1], 
+		 [1, 0, 0, 0, 0, 0, 6, 6, 6, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 5, 5, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 28: Pinball
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 3, 0, 0, 0, 0, 3, 0, 1], 
+		 [1, 0, 6, 0, 0, 0, 0, 6, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 3, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 6, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, -1, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 5, 5, 7, 7, 7, 7, 5, 5, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+		// 29: Grand finale
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 1, 1, 1, 0, 0, 1], 
+		 [1, 0, 0, 0, 1, 3, 1, 0, 0, 1], 
+		 [1, 0, 0, 0, 1, 6, 1, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, -1, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 2, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 3, 2, 0, 7, 1], 
+		 [1, 0, 0, 0, 4, 4, 4, 0, 7, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 3, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 4, 7, 7, 5, 5, 7, 7, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 		]
 
 );
@@ -532,6 +723,48 @@ var gameObjects = new Array (
 				type : "floor",
 				group : "background",
 				imgsrc : "images/3.1_30x30.png",
+				shape : "PolygonShape",
+				imgObj :  null,
+				imgsize : 30,
+				bodysize : null,
+				density:10,
+				friction: 0.5,
+				restitution: 0.2,
+				dynamic : false
+			},
+			// The three below do not move but are not part of the painted
+			// background when they change (the trampoline moves, the ice breaks).
+			// What they do to a ball is in touchSpecials().
+			{
+				type : "trampoline",
+				group : "object",
+				imgsrc : "images/1.png",
+				shape : "PolygonShape",
+				imgObj :  null,
+				imgsize : 30,
+				bodysize : null,
+				density:10,
+				friction: 0.5,
+				restitution: 0.9,
+				dynamic : false
+			},
+			{
+				type : "ice",
+				group : "object",
+				imgsrc : "images/1.png",
+				shape : "PolygonShape",
+				imgObj :  null,
+				imgsize : 30,
+				bodysize : null,
+				density:10,
+				friction: 0.1,
+				restitution: 0.4,
+				dynamic : false
+			},
+			{
+				type : "spikes",
+				group : "background",
+				imgsrc : "images/1.png",
 				shape : "PolygonShape",
 				imgObj :  null,
 				imgsize : 30,
@@ -611,14 +844,18 @@ function hills(ctx, base, height, phase, colour) {
 	ctx.fill();
 }
 
+const WORLD_2 = 20;   // index of the first level of the second world
+
 function drawScenery(ctx) {
 	var w = WIDTH;
 	var h = HEIGHT;
 
+	// The levels of the second world (trampolines, ice, spikes) are at dusk
+	var dusk = LEVEL >= WORLD_2;
 	var sky = ctx.createLinearGradient(0, 0, 0, h);
-	sky.addColorStop(0, "#8ED6FF");
-	sky.addColorStop(0.55, "#C6EEF0");
-	sky.addColorStop(1, "#D2F5BC");
+	sky.addColorStop(0, dusk ? "#9DB2FF" : "#8ED6FF");
+	sky.addColorStop(0.55, dusk ? "#D6C8FF" : "#C6EEF0");
+	sky.addColorStop(1, dusk ? "#FFD9EC" : "#D2F5BC");
 	ctx.fillStyle = sky;
 	ctx.fillRect(0, 0, w, h);
 
@@ -631,9 +868,9 @@ function drawScenery(ctx) {
 	ctx.fillStyle = sun;
 	ctx.fillRect(0, 0, w, 190);
 
-	hills(ctx, 356, 26, LEVEL * 1.7, "#B4E8C4");
-	hills(ctx, 398, 20, LEVEL * 2.9 + 1, "#A2E2A0");
-	hills(ctx, 436, 14, LEVEL * 0.9 + 4, "#92DB88");
+	hills(ctx, 356, 26, LEVEL * 1.7, dusk ? "#CDBBF5" : "#B4E8C4");
+	hills(ctx, 398, 20, LEVEL * 2.9 + 1, dusk ? "#BBA6EE" : "#A2E2A0");
+	hills(ctx, 436, 14, LEVEL * 0.9 + 4, dusk ? "#A992E4" : "#92DB88");
 }
 
 // Clouds drift slowly behind the tiles; drawn every frame
@@ -721,6 +958,139 @@ function drawFloorTile(ctx) {
 	ctx.restore();
 }
 
+// Spikes: a dark block bristling with metal points on its four sides
+function drawSpikeTile(ctx) {
+	ctx.lineJoin = 'round';
+	for (var side = 0; side < 4; side++) {
+		ctx.save();
+		ctx.translate(15, 15);
+		ctx.rotate(side * Math.PI / 2);
+		for (var k = -1; k <= 1; k++) {
+			var x = k * 8.6;
+			ctx.beginPath();
+			ctx.moveTo(x - 4.3, -8);
+			ctx.lineTo(x, -15);
+			ctx.lineTo(x + 4.3, -8);
+			ctx.closePath();
+			ctx.fillStyle = "#C3C9D6";
+			ctx.fill();
+			ctx.lineWidth = 0.8;
+			ctx.strokeStyle = "#5A6074";
+			ctx.stroke();
+			// Light on one side of each point
+			ctx.beginPath();
+			ctx.moveTo(x - 2.6, -8.6);
+			ctx.lineTo(x, -13.6);
+			ctx.lineTo(x - 0.4, -8.6);
+			ctx.closePath();
+			ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+			ctx.fill();
+		}
+		ctx.restore();
+	}
+	var metal = ctx.createLinearGradient(0, 6, 0, 24);
+	metal.addColorStop(0, "#6A7088");
+	metal.addColorStop(1, "#3E4358");
+	ctx.fillStyle = metal;
+	roundedRect(ctx, 6.5, 6.5, 17, 17, 3);
+	ctx.fill();
+	ctx.lineWidth = 1;
+	ctx.strokeStyle = "#2B2F40";
+	ctx.stroke();
+	// A red warning stud in the middle
+	ctx.fillStyle = "#FF5A5F";
+	ctx.beginPath();
+	ctx.arc(15, 15, 3.2, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+	ctx.beginPath();
+	ctx.arc(14, 14, 1.1, 0, Math.PI * 2);
+	ctx.fill();
+}
+
+// Trampoline, centred on (0, 0): a base, two springs and a red pad on top.
+// "press" is how far the pad is pushed down, in pixels (negative: thrown up).
+function drawTrampoline(ctx, press) {
+	var top = -14.5 + press;
+	// Base
+	ctx.fillStyle = "#4F5D80";
+	roundedRect(ctx, -14, 9, 28, 6, 2.5);
+	ctx.fill();
+	ctx.fillStyle = "#6F7FA6";
+	roundedRect(ctx, -14, 9, 28, 2.2, 1.1);
+	ctx.fill();
+	// Springs: zigzags between the pad and the base
+	ctx.strokeStyle = "#8D97AD";
+	ctx.lineWidth = 1.8;
+	ctx.lineJoin = 'round';
+	ctx.lineCap = 'round';
+	for (var side = -1; side <= 1; side += 2) {
+		var from = top + 7;
+		var coil = (9 - from) / 6;
+		ctx.beginPath();
+		ctx.moveTo(side * 7.5, from);
+		for (var k = 1; k <= 6; k++)
+			ctx.lineTo(side * 7.5 + (k % 2 ? 3.4 : -3.4) * (k < 6 ? 1 : 0), from + coil * k);
+		ctx.stroke();
+	}
+	// Pad
+	var pad = ctx.createLinearGradient(0, top, 0, top + 7);
+	pad.addColorStop(0, "#FF7B6B");
+	pad.addColorStop(1, "#E23D4E");
+	ctx.fillStyle = pad;
+	roundedRect(ctx, -14.5, top, 29, 7, 3.2);
+	ctx.fill();
+	ctx.lineWidth = 1;
+	ctx.strokeStyle = "#A61F33";
+	ctx.stroke();
+	ctx.fillStyle = "#FFFFFF";
+	roundedRect(ctx, -11, top + 1.4, 22, 1.7, 0.85);
+	ctx.fill();
+	ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+	for (var k = -1; k <= 1; k++) {
+		// Little arrows pointing up
+		ctx.beginPath();
+		ctx.moveTo(k * 8 - 2, top + 5.8);
+		ctx.lineTo(k * 8, top + 3.8);
+		ctx.lineTo(k * 8 + 2, top + 5.8);
+		ctx.closePath();
+		ctx.fill();
+	}
+}
+
+// Ice, centred on (0, 0): a pale blue block you can almost see through
+function drawIce(ctx) {
+	var ice = ctx.createLinearGradient(-14, -14, 14, 14);
+	ice.addColorStop(0, "rgba(214, 242, 255, 0.92)");
+	ice.addColorStop(1, "rgba(120, 196, 245, 0.88)");
+	roundedRect(ctx, -14.4, -14.4, 28.8, 28.8, 4);
+	ctx.fillStyle = ice;
+	ctx.fill();
+	ctx.lineWidth = 1.3;
+	ctx.strokeStyle = "#5AA9E0";
+	ctx.stroke();
+	// Reflections and a crack
+	ctx.save();
+	roundedRect(ctx, -13.6, -13.6, 27.2, 27.2, 3.4);
+	ctx.clip();
+	ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+	ctx.beginPath();
+	ctx.moveTo(-14, -3); ctx.lineTo(-3, -14); ctx.lineTo(3, -14); ctx.lineTo(-14, 3);
+	ctx.closePath();
+	ctx.fill();
+	ctx.beginPath();
+	ctx.moveTo(-14, 9); ctx.lineTo(9, -14); ctx.lineTo(11.5, -14); ctx.lineTo(-14, 11.5);
+	ctx.closePath();
+	ctx.fill();
+	ctx.restore();
+	ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+	ctx.lineWidth = 1;
+	ctx.lineJoin = 'round';
+	ctx.beginPath();
+	ctx.moveTo(4, 12); ctx.lineTo(7, 6); ctx.lineTo(5, 3); ctx.lineTo(10, -2);
+	ctx.stroke();
+}
+
 // The star, centred on (0, 0): orange with a white rim, like a sticker
 function drawStar(ctx) {
 	ctx.beginPath();
@@ -777,6 +1147,8 @@ function createBackground() {
 			ctx.translate(x, y);
 			if (data.type == "floor")
 				drawFloorTile(ctx);
+			else if (data.type == "spikes")
+				drawSpikeTile(ctx);
 			else
 				drawWallTile(ctx);
 			ctx.restore();
@@ -982,6 +1354,25 @@ function playThud(hit) {
 	tone("triangle", 150 + 40 * strength, 62, 0.16, 0.06 + 0.1 * strength);
 }
 
+// Trampoline: a springy "boing" that wobbles up
+function playTrampoline() {
+	tone("sine", 190, 620, 0.22, 0.14);
+	tone("triangle", 380, 1240, 0.22, 0.05);
+}
+
+// Ice breaking: a short glassy "tink"
+function playIce() {
+	tone("triangle", 2300, 1500, 0.09, 0.09);
+	tone("sine", 3100, 1900, 0.14, 0.06, 0.03);
+	tone("triangle", 1700, 900, 0.16, 0.05, 0.06);
+}
+
+// The ball bursting on the spikes: a "pop" that drops
+function playBurst() {
+	tone("sine", 520, 90, 0.2, 0.17);
+	tone("triangle", 900, 200, 0.08, 0.08);
+}
+
 // Level passed: four notes going up, after the sound of the last star
 function playPassed() {
 	var notes = [523, 659, 784, 1047];
@@ -1128,6 +1519,14 @@ function initMenu() {
 		var score = getScore(i);
 		total += score;
 
+		if (i == WORLD_2) {
+			// A heading before the levels of the second world
+			var heading = document.createElement('div');
+			heading.className = "worldTitle";
+			heading.textContent = "New: trampolines, ice and spikes";
+			grid.appendChild(heading);
+		}
+
 		var tile = document.createElement('button');
 		tile.type = "button";
 		tile.className = "levelTile";
@@ -1219,6 +1618,21 @@ function createLevel(level) {
 	if (debug)
 		world.SetDebugDraw(debugDraw);
 
+	// Every pair of bodies that starts touching during a step is noted, with
+	// the direction from the first to the second; touchSpecials() reads the list
+	touches = [];
+	var listener = new Box2D.Dynamics.b2ContactListener;
+	listener.BeginContact = function (contact) {
+		contact.GetWorldManifold(worldManifold);
+		touches.push({
+			a : contact.GetFixtureA().GetBody(),
+			b : contact.GetFixtureB().GetBody(),
+			nx : worldManifold.m_normal.x,
+			ny : worldManifold.m_normal.y
+		});
+	};
+	world.SetContactListener(listener);
+
 	for(var i = 0; i < level.length; i++) {
 		for(var j = 0; j < level[i].length; j++) {
 			if (level[i][j] == -1) {
@@ -1275,6 +1689,76 @@ function runLevel(Next_Level) {
 	stars = countStars();
 	startLoop();
 	return true;
+}
+
+// TRAMPOLINE, ICE AND SPIKES
+//
+// What happens to a ball that has just touched one of them. Called once per
+// step, after Box2D has resolved the collisions, so the ball has already
+// bounced as it would off a wall.
+//
+// Trampoline: a ball that lands on its top is sent up at TRAMPOLINE_SPEED at
+// least, however gently it fell. It does that TRAMPOLINE_BOUNCES times for
+// each ball; after that it is "tired" and takes the bounce away instead.
+// Without that limit a ball falling straight on it would bounce for ever and
+// the level would never end.
+//
+// Ice: it holds whatever is on it until a ball hits it; then it breaks.
+//
+// Spikes: the ball that touches them bursts and is lost.
+const TRAMPOLINE_SPEED = 21;      // tiles/s: it reaches about 11 tiles high
+const TRAMPOLINE_BOUNCES = 3;
+const TRAMPOLINE_TIRED = 0.3;     // part of the bounce that a tired one leaves
+var touches = [];
+
+function touchSpecials() {
+	for (var i = 0; i < touches.length; i++) {
+		var touch = touches[i];
+		var ballBody = touch.a;
+		var other = touch.b;
+		// Direction from the other body to the ball
+		var nx = -touch.nx;
+		var ny = -touch.ny;
+		if (!(ballBody.GetUserData() && ballBody.GetUserData().type == "ball")) {
+			ballBody = touch.b;
+			other = touch.a;
+			nx = touch.nx;
+			ny = touch.ny;
+		}
+		var ballData = ballBody.GetUserData();
+		var data = other.GetUserData();
+		if (!ballData || ballData.type != "ball" || ballData.burst || !data)
+			continue;
+		var where = other.GetPosition();
+
+		if (data.type == "spikes") {
+			ballData.burst = true;
+			var at = ballBody.GetPosition();
+			splash(at.x * SCALE, at.y * SCALE);
+			playBurst();
+			world.DestroyBody(ballBody);
+		} else if (data.type == "ice" && !data.broken) {
+			data.broken = true;
+			shards(where.x * SCALE, where.y * SCALE);
+			playIce();
+			world.DestroyBody(other);
+		} else if (data.type == "trampoline" && ny < -0.7) {
+			var velocity = ballBody.GetLinearVelocity();
+			var away = velocity.x * nx + velocity.y * ny;
+			if (!ballData.bounces)
+				ballData.bounces = {};
+			var done = ballData.bounces[data.faceOffset] || 0;
+			var wanted = away * TRAMPOLINE_TIRED;
+			if (done < TRAMPOLINE_BOUNCES) {
+				wanted = Math.max(away, TRAMPOLINE_SPEED);
+				ballData.bounces[data.faceOffset] = done + 1;
+				data.bounce = 1;
+				data.bounceSteps = 0;
+				playTrampoline();
+			}
+			ballBody.SetLinearVelocity(new b2Vec2(velocity.x + (wanted - away) * nx, velocity.y + (wanted - away) * ny));
+		}
+	}
 }
 
 function countStars() {
@@ -1368,8 +1852,10 @@ function loop(time) {
 function step() {
 	soundStep++;
 	moveParticles();
+	touches.length = 0;
 	world.Step(STEP, 10, 10);
 	world.ClearForces();
+	touchSpecials();
 
 	var collected = [];
 	var allStopped = true;
@@ -1398,6 +1884,13 @@ function step() {
 		}
 		if (data.type == "block")
 			animateBlock(b, data);
+		if (data.type == "trampoline" && data.bounce) {
+			// Its pad swings after a bounce, less and less
+			data.bounceSteps++;
+			data.bounce *= 0.9;
+			if (data.bounce < 0.03)
+				data.bounce = 0;
+		}
 
 		// A body is moving when it gets away from the place where it was last seen.
 		// Its speed is no use here: a ball lying on a wall never stops trembling.
@@ -1507,6 +2000,16 @@ function draw() {
 		}
 		if (data.type == "block") {
 			drawBlock(b, data, watched, falling);
+			continue;
+		}
+		if (data.type == "trampoline" || data.type == "ice") {
+			context.save();
+			context.translate(position.x * SCALE, position.y * SCALE);
+			if (data.type == "ice")
+				drawIce(context);
+			else
+				drawTrampoline(context, data.bounce ? 5.5 * data.bounce * Math.cos(data.bounceSteps * 0.55) : 0);
+			context.restore();
 			continue;
 		}
 		if (data.type != "star")
@@ -2106,6 +2609,38 @@ function sparks(x, y) {
 	}
 }
 
+// Ice breaking: pale blue pieces that fly apart, turning
+function shards(x, y) {
+	for (var i = 0; i < 11; i++) {
+		var angle = Math.random() * Math.PI * 2;
+		var speed = 50 + Math.random() * 110;
+		addParticle({
+			kind : "shard", x : x + (Math.random() - 0.5) * 16, y : y + (Math.random() - 0.5) * 16,
+			vx : Math.cos(angle) * speed, vy : Math.sin(angle) * speed - 50,
+			gravity : 420, life : 40, span : 40,
+			size : 3 + Math.random() * 4,
+			turn : Math.random() * 6, spin : (Math.random() - 0.5) * 0.6,
+			colour : i % 3 ? "#BFE8FF" : "#FFFFFF"
+		});
+	}
+}
+
+// The ball bursting: drops of jelly in every direction
+function splash(x, y) {
+	addParticle({ kind : "ring", x : x, y : y, vx : 0, vy : 0, gravity : 0, life : 14, span : 14 });
+	for (var i = 0; i < 14; i++) {
+		var angle = i * Math.PI / 7 + Math.random() * 0.4;
+		var speed = 60 + Math.random() * 120;
+		addParticle({
+			kind : "drop", x : x, y : y,
+			vx : Math.cos(angle) * speed, vy : Math.sin(angle) * speed - 40,
+			gravity : 420, life : 34, span : 34,
+			size : 2 + Math.random() * 3,
+			colour : i % 4 ? "#FFD63C" : "#FFE98A"
+		});
+	}
+}
+
 // Paper falling from the top over the whole level
 const CONFETTI_COLOURS = ["#FF5A5F", "#FFC61A", "#4CC3FF", "#7AD860", "#C77DFF", "#FFFFFF"];
 
@@ -2133,6 +2668,8 @@ function moveParticles() {
 			continue;
 		}
 		p.vy += p.gravity * STEP;
+		if (p.kind == "shard")
+			p.turn += p.spin;
 		if (p.kind == "paper") {
 			// Paper flutters: it sways and the air holds it
 			p.turn += p.spin;
@@ -2167,6 +2704,26 @@ function drawParticles(ctx) {
 			ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - r * 1.8);
 			ctx.fill();
 			ctx.globalAlpha = 1;
+		} else if (p.kind == "drop") {
+			ctx.fillStyle = p.colour;
+			ctx.globalAlpha = Math.min(1, left * 3);
+			ctx.beginPath();
+			ctx.arc(p.x, p.y, p.size * (0.5 + 0.5 * left), 0, Math.PI * 2);
+			ctx.fill();
+			ctx.globalAlpha = 1;
+		} else if (p.kind == "shard") {
+			ctx.save();
+			ctx.translate(p.x, p.y);
+			ctx.rotate(p.turn);
+			ctx.globalAlpha = Math.min(1, left * 3);
+			ctx.fillStyle = p.colour;
+			ctx.beginPath();
+			ctx.moveTo(-p.size, p.size * 0.6);
+			ctx.lineTo(p.size * 0.2, -p.size);
+			ctx.lineTo(p.size, p.size * 0.5);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
 		} else {
 			// A piece of paper seen more or less edge-on as it turns
 			ctx.save();
@@ -2659,7 +3216,7 @@ function solidBodies() {
 	var list = [];
 	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
 		var data = b.GetUserData();
-		if (data && (data.type == "wall" || data.type == "floor" || data.type == "block"))
+		if (data && data.type != "star" && data.type != "ball")
 			list.push(b.GetPosition());
 	}
 	return list;

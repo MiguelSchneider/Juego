@@ -32,7 +32,7 @@ A whole shot, from pulling back to the last star:
 
 - **Gota** stretches when it flies, squashes when it bounces and smiles when it gets a star.
 - **The orange blocks** are made of jelly: they watch the ball, scream when they fall and wobble when they are hit.
-- **20 levels**, with walls that bounce, grass that does not, and stars that fall if you knock away what holds them.
+- **30 levels**, with walls that bounce, grass that does not, and stars that fall if you knock away what holds them. The last ten add trampolines that throw Gota high into the air, ice that breaks at the first knock and spikes that burst it.
 - Sound effects and music, with a button to switch them off.
 
 ## How to play
@@ -44,7 +44,13 @@ A whole shot, from pulling back to the last star:
 - You have three balls per level. The fewer you use, the better the rating: three stars with the first ball, two with the second, one with the third.
 - The level is lost when the three balls have been launched, everything has stopped moving and stars remain. Use the restart button at the top to try again, or the menu button to choose another level.
 
-There are 20 levels. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
+There are 30 levels. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
+
+The last ten levels have three more pieces:
+
+- **Trampoline:** a ball that lands on it is thrown high up, however gently it fell. Each trampoline does it three times for each ball, then it gets tired.
+- **Ice:** it holds whatever is on it until a ball hits it; then it breaks and what it held falls.
+- **Spikes:** a ball that touches them bursts and is lost.
 
 ## Play on your phone
 
@@ -78,6 +84,9 @@ Plain JavaScript and an HTML canvas, with [Box2dWeb](https://github.com/hecht-so
 | `2` | block (can be pushed) |
 | `3` | star |
 | `4` | floor (not bouncy) |
+| `5` | trampoline |
+| `6` | ice (breaks when a ball hits it) |
+| `7` | spikes (burst the ball) |
 
 While the levels are being developed, every level can be opened from the menu (`unlockAllLevels` at the top of `scripts/game.js`). Set it to `false` to require each level to be passed before the next one can be played.
 

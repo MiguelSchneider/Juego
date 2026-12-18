@@ -30,7 +30,7 @@ All game code is in `scripts/game.js`, loaded at the end of `index.html`; everyt
 
 ### Levels and tiles
 
-`Levels` is an array of 16-row × 10-column grids. Levels 10 to 19 were checked with a simulation to be winnable; when designing a level keep the border closed (a ball that leaves the world never stops and the level never ends), leave the three cells up and left of the `-1` cell empty (the ball is centred on that cell's corner), put the `-1` cell in columns 3 to 7 and rows 3 to 13 (see Input), put something under every star (they fall), and remember a ball is exactly one tile wide, so it does not fit through a one-tile gap. Cell codes:
+`Levels` is an array of 16-row × 10-column grids. There are 30: levels 20 to 29 are a second world (`WORLD_2`, drawn at dusk, with a heading in the menu) that introduces the trampoline, the ice and the spikes; they are extra levels for now and the owner plans to reorder everything by difficulty later. Levels 10 to 29 were checked with a simulation to be winnable; when designing a level keep the border closed (a ball that leaves the world never stops and the level never ends), leave the three cells up and left of the `-1` cell empty (the ball is centred on that cell's corner), put the `-1` cell in columns 3 to 7 and rows 3 to 13 (see Input), put something under every star (they fall), and remember a ball is exactly one tile wide, so it does not fit through a one-tile gap. Cell codes:
 
 | Code | Meaning |
 |---|---|
@@ -40,10 +40,17 @@ All game code is in `scripts/game.js`, loaded at the end of `index.html`; everyt
 | `2` | block (dynamic) |
 | `3` | star (dynamic, the collectible) |
 | `4` | floor (static, low restitution) |
+| `5` | trampoline (static) |
+| `6` | ice (static until a ball hits it) |
+| `7` | spikes (static) |
 
 Codes above 0 index into `gameObjects` as `code - 1`, so the order of `gameObjects` is tied to the level data. Each body carries a copy of its `gameObjects` entry as user data, which is what `step()` and `draw()` read (`type`, `group`, `imgObj`).
 
 One tile is 1 Box2D unit and 30 px (`SCALE`). The game is drawn in a space of 300×480 units (`WIDTH`, `HEIGHT`), which is not the size of the canvas in pixels: `fitStage()` calls `setResolution()` so the canvases have as many pixels as the screen shows (up to `MAX_RESOLUTION` per unit) and `draw()` scales its context by `resolution`. Use `WIDTH`/`HEIGHT`, never `canvasDebug.width`, for game coordinates. The launch point is the top-left corner of the `-1` cell, not its centre: the marker, the slingshot and the new ball all use `(col * 30, row * 30)`.
+
+### Trampoline, ice and spikes
+
+`createLevel()` installs a contact listener that notes every pair of bodies that starts touching (`touches`); `touchSpecials()` reads it once per step, after Box2D has resolved the collisions. A ball that lands on the top of a trampoline leaves at `TRAMPOLINE_SPEED` at least; each trampoline does that `TRAMPOLINE_BOUNCES` times per ball and then takes the bounce away (`TRAMPOLINE_TIRED`), otherwise a ball falling straight on it would bounce for ever and the level would never end. Ice is destroyed by the first ball that touches it (only balls break it). A ball that touches spikes is destroyed; the level then fails in the usual way when nothing moves. Trampoline and ice are `group: "object"` although they are static, because they are redrawn every frame (`drawTrampoline()`, `drawIce()`); spikes are painted with the background (`drawSpikeTile()`). The dotted preview stops at all three.
 
 ### Flow
 

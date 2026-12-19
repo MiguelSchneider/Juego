@@ -59,7 +59,7 @@ There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens
 
 The pieces:
 
-- **Trampoline:** a ball that lands on it is thrown high up, however gently it fell. Each trampoline does it three times for each ball, then it gets tired.
+- **Trampoline:** a ball that lands on it is thrown high up, however gently it fell. Each trampoline works once: after its jump the springs give way and it stays down, so every jump has to be used well.
 - **Ice:** it holds whatever is on it until a ball hits it; then it breaks and what it held falls.
 - **Spikes:** a ball that touches them bursts and is lost.
 - **Bomb:** it explodes when a ball touches it and throws away every block, star and ball near it. It breaks ice and sets off other bombs.

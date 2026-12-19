@@ -1610,10 +1610,10 @@ const Levels = new Array (
 		[
 		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 3, 0, 0, 0, 0, 0, 0, 3, 1], 
 		 [1, 6, 0, 0, 0, 0, 0, 0, 6, 1], 
-		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
-		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 8, 8, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 4, 4, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
@@ -2042,8 +2042,12 @@ function drawSpikeTile(ctx) {
 
 // Trampoline, centred on (0, 0): a base, two springs and a red pad on top.
 // "press" is how far the pad is pushed down, in pixels (negative: thrown up).
-function drawTrampoline(ctx, press) {
-	var top = -14.5 + press;
+// "sink" goes from 0 to 1 as a spent one goes down to half its height and
+// loses its colour.
+function drawTrampoline(ctx, press, sink) {
+	// Eased, with a little bump at the bottom
+	var down = sink * sink * (3 - 2 * sink);
+	var top = -14.5 + press * (1 - 0.7 * down) + 15 * down;
 	// Base
 	ctx.fillStyle = "#4F5D80";
 	roundedRect(ctx, -14, 9, 28, 6, 2.5);
@@ -2067,14 +2071,15 @@ function drawTrampoline(ctx, press) {
 	}
 	// Pad
 	var pad = ctx.createLinearGradient(0, top, 0, top + 7);
-	pad.addColorStop(0, "#FF7B6B");
-	pad.addColorStop(1, "#E23D4E");
+	pad.addColorStop(0, down > 0.5 ? "#B9A3A6" : "#FF7B6B");
+	pad.addColorStop(1, down > 0.5 ? "#8E7A80" : "#E23D4E");
 	ctx.fillStyle = pad;
 	roundedRect(ctx, -14.5, top, 29, 7, 3.2);
 	ctx.fill();
 	ctx.lineWidth = 1;
-	ctx.strokeStyle = "#A61F33";
+	ctx.strokeStyle = down > 0.5 ? "#5F5057" : "#A61F33";
 	ctx.stroke();
+	ctx.globalAlpha = 1 - 0.75 * down;
 	ctx.fillStyle = "#FFFFFF";
 	roundedRect(ctx, -11, top + 1.4, 22, 1.7, 0.85);
 	ctx.fill();
@@ -2088,6 +2093,7 @@ function drawTrampoline(ctx, press) {
 		ctx.closePath();
 		ctx.fill();
 	}
+	ctx.globalAlpha = 1;
 }
 
 // Bomb, centred on (0, 0): a dark block with nervous eyes, a warning band
@@ -2489,6 +2495,11 @@ function playThud(hit) {
 function playTrampoline() {
 	tone("sine", 190, 620, 0.22, 0.14);
 	tone("triangle", 380, 1240, 0.22, 0.05);
+}
+
+// A spent trampoline going down: a soft sigh
+function playSink() {
+	tone("sine", 330, 110, 0.3, 0.05);
 }
 
 // Ice breaking: a short glassy "tink"
@@ -2953,17 +2964,30 @@ function runLevel(Next_Level) {
 // bounced as it would off a wall.
 //
 // Trampoline: a ball that lands on its top is sent up at TRAMPOLINE_SPEED at
-// least, however gently it fell. It does that TRAMPOLINE_BOUNCES times for
-// each ball; after that it is "tired" and takes the bounce away instead.
-// Without that limit a ball falling straight on it would bounce for ever and
-// the level would never end.
+// least, however gently it fell. It does that once: then it is spent, its
+// springs give way and it stays down as a low step, half a tile high, that
+// hardly bounces (sinkTrampoline()). So each one is a jump to be used well,
+// and a ball falling straight on it cannot bounce for ever. A ball that
+// lands on two at once only spends one of them.
 //
 // Ice: it holds whatever is on it until a ball hits it; then it breaks.
 //
 // Spikes: the ball that touches them bursts and is lost.
 const TRAMPOLINE_SPEED = 21;      // tiles/s: it reaches about 11 tiles high
-const TRAMPOLINE_BOUNCES = 3;
-const TRAMPOLINE_TIRED = 0.3;     // part of the bounce that a tired one leaves
+const TRAMPOLINE_SINK_AFTER = 10;  // steps the pad swings before it goes down
+const TRAMPOLINE_SINK_STEPS = 32;  // steps it takes to go down
+
+// The body of a spent trampoline: only the lower half of its tile
+function sinkTrampoline(body) {
+	body.DestroyFixture(body.GetFixtureList());
+	var fixture = new b2FixtureDef;
+	fixture.shape = new b2PolygonShape;
+	fixture.shape.SetAsOrientedBox(.5, .25, new b2Vec2(0, .25), 0);
+	fixture.density = 10;
+	fixture.friction = 0.5;
+	fixture.restitution = 0.15;
+	body.CreateFixture(fixture);
+}
 var touches = [];
 
 function touchSpecials() {
@@ -3012,17 +3036,17 @@ function touchSpecials() {
 		} else if (data.type == "trampoline" && ny < -0.7) {
 			var velocity = ballBody.GetLinearVelocity();
 			var away = velocity.x * nx + velocity.y * ny;
-			if (!ballData.bounces)
-				ballData.bounces = {};
-			var done = ballData.bounces[data.faceOffset] || 0;
-			var wanted = away * TRAMPOLINE_TIRED;
-			if (done < TRAMPOLINE_BOUNCES) {
-				wanted = Math.max(away, TRAMPOLINE_SPEED);
-				ballData.bounces[data.faceOffset] = done + 1;
-				data.bounce = 1;
-				data.bounceSteps = 0;
-				playTrampoline();
-			}
+			// One jump each, and one trampoline for each landing
+			if (data.spent || ballData.sprungStep === soundStep)
+				continue;
+			var wanted = Math.max(away, TRAMPOLINE_SPEED);
+			ballData.sprungStep = soundStep;
+			data.spent = true;
+			data.sink = 0;
+			data.bounce = 1;
+			data.bounceSteps = 0;
+			sinkTrampoline(other);
+			playTrampoline();
 			ballBody.SetLinearVelocity(new b2Vec2(velocity.x + (wanted - away) * nx, velocity.y + (wanted - away) * ny));
 		}
 	}
@@ -3257,6 +3281,13 @@ function step() {
 		}
 		if (data.type == "block")
 			animateBlock(b, data);
+		if (data.type == "trampoline" && data.spent && data.sink < 1) {
+			// After its only jump the pad swings for a moment and goes down
+			data.sinkSteps = (data.sinkSteps || 0) + 1;
+			if (data.sinkSteps == TRAMPOLINE_SINK_AFTER)
+				playSink();
+			data.sink = Math.max(0, Math.min(1, (data.sinkSteps - TRAMPOLINE_SINK_AFTER) / TRAMPOLINE_SINK_STEPS));
+		}
 		if (data.type == "trampoline" && data.bounce) {
 			// Its pad swings after a bounce, less and less
 			data.bounceSteps++;
@@ -3400,7 +3431,7 @@ function draw() {
 			if (data.type == "ice")
 				drawIce(context);
 			else
-				drawTrampoline(context, data.bounce ? 5.5 * data.bounce * Math.cos(data.bounceSteps * 0.55) : 0);
+				drawTrampoline(context, data.bounce ? 5.5 * data.bounce * Math.cos(data.bounceSteps * 0.55) : 0, data.sink || 0);
 			context.restore();
 			continue;
 		}

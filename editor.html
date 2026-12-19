@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bouncer · Level editor</title>
+<link rel="icon" href="images/icons/favicon.svg" type="image/svg+xml">
+<style>
+	:root {
+		--ink: #1F4D2B;
+		--ui: "Arial Rounded MT Bold", "Helvetica Rounded", "Avenir Next", "Segoe UI", Arial, sans-serif;
+	}
+	html, body {
+		margin: 0;
+		min-height: 100%;
+		background: linear-gradient(to bottom, #DDFBE6 0%, #B5F0BC 55%, #8FE39A 100%) fixed;
+		font-family: var(--ui);
+		color: var(--ink);
+		-webkit-text-size-adjust: 100%;
+	}
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+		padding: 12px 16px 4px;
+	}
+	h1 {
+		margin: 0 auto 0 0;
+		font-size: 22px;
+		font-weight: 900;
+	}
+	h2 {
+		margin: 0 0 8px;
+		font-size: 15px;
+		font-weight: 900;
+	}
+	main {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 14px;
+		padding: 10px 16px 24px;
+	}
+	.card {
+		box-sizing: border-box;
+		padding: 12px;
+		border-radius: 18px;
+		background: rgba(255, 255, 255, 0.7);
+		box-shadow: 0 4px 0 rgba(31, 77, 43, 0.12);
+	}
+	button, select {
+		font: 800 14px var(--ui);
+		color: var(--ink);
+		border: none;
+		border-bottom: 3px solid #B9D9BE;
+		border-radius: 12px;
+		background: #FFFFFF;
+		padding: 7px 12px;
+		cursor: pointer;
+	}
+	button:active {
+		transform: translateY(1px);
+		border-bottom-width: 2px;
+	}
+	button.go {
+		background: linear-gradient(to bottom, #5CC24A, #3A9A34);
+		border-bottom-color: #23701F;
+		color: #FFFFFF;
+	}
+	button:disabled {
+		opacity: 0.45;
+		cursor: default;
+	}
+
+	/* Pieces */
+	#tools {
+		width: 132px;
+	}
+	#palette {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 6px;
+	}
+	.tool {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		padding: 5px 2px 4px;
+		font-size: 11px;
+		touch-action: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	.tool canvas {
+		width: 36px;
+		height: 36px;
+		pointer-events: none;
+	}
+	.tool.on {
+		background: #FFF3B0;
+		border-bottom-color: #E0B93A;
+		box-shadow: 0 0 0 2px #E0B93A inset;
+	}
+	.hint {
+		margin: 10px 0 0;
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1.35;
+		color: #3E8A48;
+	}
+
+	/* The level */
+	#gridBox {
+		width: 324px;
+	}
+	#grid {
+		display: block;
+		width: 300px;
+		height: 480px;
+		border-radius: 8px;
+		touch-action: none;
+		cursor: crosshair;
+	}
+	#problems {
+		margin: 10px 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1.35;
+	}
+	#problems li {
+		margin-top: 4px;
+		padding: 5px 8px;
+		border-radius: 9px;
+		background: #FFE3DE;
+		color: #9C2B17;
+	}
+	#problems li.fine {
+		background: #DDF6DD;
+		color: #23701F;
+	}
+	#ghost {
+		position: fixed;
+		left: 0;
+		top: 0;
+		width: 60px;
+		height: 60px;
+		margin: -30px 0 0 -30px;
+		pointer-events: none;
+		display: none;
+		z-index: 10;
+		opacity: 0.9;
+	}
+
+	/* Play */
+	#playBox {
+		width: 344px;
+	}
+	#game {
+		display: block;
+		width: 320px;
+		height: 556px;
+		border: none;
+		border-radius: 12px;
+		background: #DDFBE6;
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 8px;
+	}
+	#difficulty {
+		margin: 8px 0 0;
+		font-size: 13px;
+		font-weight: 700;
+		line-height: 1.4;
+		min-height: 2.8em;
+	}
+	#difficulty b {
+		font-weight: 900;
+	}
+	#bar {
+		height: 6px;
+		margin-top: 6px;
+		border-radius: 3px;
+		background: rgba(31, 77, 43, 0.12);
+		overflow: hidden;
+		visibility: hidden;
+	}
+	#bar i {
+		display: block;
+		width: 0;
+		height: 100%;
+		background: #3A9A34;
+	}
+
+	/* Code */
+	#codeBox {
+		width: 344px;
+	}
+	#code {
+		box-sizing: border-box;
+		width: 100%;
+		height: 330px;
+		padding: 8px;
+		border: 2px solid #B9D9BE;
+		border-radius: 10px;
+		font: 12px/1.35 Menlo, Consolas, monospace;
+		color: #1B2B1F;
+		background: #FFFFFF;
+		white-space: pre;
+		overflow: auto;
+		resize: vertical;
+		tab-size: 2;
+	}
+	#codeNote {
+		margin: 6px 0 0;
+		min-height: 1.3em;
+		font-size: 12px;
+		font-weight: 700;
+	}
+	#codeNote.bad {
+		color: #9C2B17;
+	}
+</style>
+</head>
+<body>
+
+<header>
+	<h1>Bouncer · Level editor</h1>
+	<select id="load" aria-label="Load a level of the game"><option value="">Load a level of the game…</option></select>
+	<button type="button" id="undo">Undo</button>
+	<button type="button" id="clear">New</button>
+</header>
+
+<main>
+	<section id="tools" class="card">
+		<h2>Pieces</h2>
+		<div id="palette"></div>
+		<p class="hint">Click a piece and then paint on the level, or drag it there. With <b>Move</b>, drag what is on the level; drop it outside to delete it. Right click deletes too.</p>
+	</section>
+
+	<section id="gridBox" class="card">
+		<h2>Level</h2>
+		<canvas id="grid" width="300" height="480"></canvas>
+		<ul id="problems"></ul>
+	</section>
+
+	<section id="playBox" class="card">
+		<h2>Play it</h2>
+		<iframe id="game" src="index.html?test" title="The level being edited"></iframe>
+		<div class="row">
+			<button type="button" id="play" class="go">Restart</button>
+			<button type="button" id="measure">Measure difficulty</button>
+			<button type="button" id="watch" disabled>Watch a winning shot</button>
+		</div>
+		<div id="bar"><i></i></div>
+		<p id="difficulty">Play the level here. “Measure difficulty” tries 216 shots and counts how many win.</p>
+	</section>
+
+	<section id="codeBox" class="card">
+		<h2>Code</h2>
+		<textarea id="code" spellcheck="false" aria-label="The level as an array"></textarea>
+		<div class="row">
+			<button type="button" id="copy" class="go">Copy</button>
+			<button type="button" id="import">Import what is pasted</button>
+		</div>
+		<p id="codeNote"></p>
+		<p class="hint">This is the level as it goes in <code>Levels</code>, in <code>scripts/game.js</code>. To edit an existing level, paste its array here (comments and commas do not matter) and press Import.</p>
+	</section>
+</main>
+
+<canvas id="ghost" width="120" height="120"></canvas>
+
+<script>
+// THE LEVEL EDITOR
+//
+// It has no drawing or physics of its own: the game runs in the frame
+// (index.html?test) and the editor uses its functions (see "For the level
+// editor" in scripts/game.js): drawTile() to draw the pieces, testLevel() to
+// play the level and simulateShots() to measure it.
+
+var ROWS = 16, COLS = 10, TILE = 30;
+var TOOLS = [
+	{ code : "move", name : "Move" },
+	{ code : 0, name : "Erase" },
+	{ code : 1, name : "Wall" },
+	{ code : 4, name : "Grass" },
+	{ code : 2, name : "Block" },
+	{ code : 3, name : "Star" },
+	{ code : 5, name : "Trampoline" },
+	{ code : 6, name : "Ice" },
+	{ code : 7, name : "Spikes" },
+	{ code : 8, name : "Bomb" },
+	{ code : 9, name : "Portal" },
+	{ code : -1, name : "Launch" }
+];
+var VALID = { "-1" : 1, 0 : 1, 1 : 1, 2 : 1, 3 : 1, 4 : 1, 5 : 1, 6 : 1, 7 : 1, 8 : 1, 9 : 1 };
+
+var frame = document.getElementById("game");
+var G = null;                 // the window of the game, once it has loaded
+var canvas = document.getElementById("grid");
+var ghost = document.getElementById("ghost");
+var codeBox = document.getElementById("code");
+var grid = null;
+var tool = "move";
+var undoStack = [];
+var solution = null;          // a winning sequence of shots found by the measure
+var measuring = false;
+
+function emptyLevel() {
+	var g = [];
+	for (var r = 0; r < ROWS; r++) {
+		g.push([]);
+		for (var c = 0; c < COLS; c++)
+			g[r].push(r == 0 || c == 0 || c == COLS - 1 || r == ROWS - 1 ? 1 : 0);
+	}
+	g[8][3] = -1;
+	g[14][7] = 3;
+	return g;
+}
+
+function copyOf(g) {
+	return g.map(function(row) { return row.slice(); });
+}
+
+// ---- Drawing ----
+
+function drawCode(ctx, code) {
+	if (code === "move") {
+		// A hand would be nicer; four arrows say it well enough
+		ctx.strokeStyle = "#1F4D2B";
+		ctx.fillStyle = "#1F4D2B";
+		ctx.lineWidth = 2.4;
+		ctx.lineCap = "round";
+		ctx.beginPath();
+		ctx.moveTo(15, 4); ctx.lineTo(15, 26);
+		ctx.moveTo(4, 15); ctx.lineTo(26, 15);
+		ctx.stroke();
+		[[15, 2, 11, 7, 19, 7], [15, 28, 11, 23, 19, 23], [2, 15, 7, 11, 7, 19], [28, 15, 23, 11, 23, 19]].forEach(function(t) {
+			ctx.beginPath();
+			ctx.moveTo(t[0], t[1]); ctx.lineTo(t[2], t[3]); ctx.lineTo(t[4], t[5]);
+			ctx.closePath();
+			ctx.fill();
+		});
+	} else if (code === 0) {
+		ctx.strokeStyle = "#C9502F";
+		ctx.lineWidth = 3.5;
+		ctx.lineCap = "round";
+		ctx.beginPath();
+		ctx.moveTo(7, 7); ctx.lineTo(23, 23);
+		ctx.moveTo(23, 7); ctx.lineTo(7, 23);
+		ctx.stroke();
+	} else if (code === -1) {
+		// In the palette the ball goes in the middle of its tile
+		ctx.save();
+		ctx.translate(15, 15);
+		ctx.scale(0.72, 0.72);
+		G.drawTile(ctx, -1);
+		ctx.restore();
+	} else if (G) {
+		G.drawTile(ctx, code);
+	}
+}
+
+function render() {
+	if (!G || !grid)
+		return;
+	var ratio = Math.min(3, window.devicePixelRatio || 1);
+	if (canvas.width != 300 * ratio) {
+		canvas.width = 300 * ratio;
+		canvas.height = 480 * ratio;
+	}
+	var ctx = canvas.getContext("2d");
+	ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+	var sky = ctx.createLinearGradient(0, 0, 0, 480);
+	sky.addColorStop(0, "#BFE6FF");
+	sky.addColorStop(1, "#E6F8DC");
+	ctx.fillStyle = sky;
+	ctx.fillRect(0, 0, 300, 480);
+	// Where the launch cell may go
+	ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+	ctx.fillRect(3 * TILE, 3 * TILE, 5 * TILE, 11 * TILE);
+	ctx.strokeStyle = "rgba(31, 77, 43, 0.13)";
+	ctx.lineWidth = 1;
+	ctx.beginPath();
+	for (var c = 1; c < COLS; c++) { ctx.moveTo(c * TILE + 0.5, 0); ctx.lineTo(c * TILE + 0.5, 480); }
+	for (var r = 1; r < ROWS; r++) { ctx.moveTo(0, r * TILE + 0.5); ctx.lineTo(300, r * TILE + 0.5); }
+	ctx.stroke();
+
+	var launch = null;
+	for (var r = 0; r < ROWS; r++) {
+		for (var c = 0; c < COLS; c++) {
+			var code = grid[r][c];
+			if (code == -1)
+				launch = [r, c];
+			else if (code != 0) {
+				ctx.save();
+				ctx.translate(c * TILE, r * TILE);
+				G.drawTile(ctx, code);
+				ctx.restore();
+			}
+		}
+	}
+	if (launch) {
+		// The ball is launched from the corner of its cell: the cell is marked too
+		ctx.fillStyle = "rgba(255, 196, 0, 0.28)";
+		ctx.fillRect(launch[1] * TILE, launch[0] * TILE, TILE, TILE);
+		ctx.save();
+		ctx.translate(launch[1] * TILE, launch[0] * TILE);
+		G.drawTile(ctx, -1);
+		ctx.restore();
+	}
+}
+
+function drawGhost(code) {
+	var ctx = ghost.getContext("2d");
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.clearRect(0, 0, 120, 120);
+	ctx.setTransform(2, 0, 0, 2, 30, 30);
+	if (code == -1) {
+		ctx.translate(15, 15);
+		G.drawTile(ctx, -1);
+	} else
+		G.drawTile(ctx, code);
+}
+
+function moveGhost(e) {
+	ghost.style.display = "block";
+	ghost.style.transform = "translate(" + e.clientX + "px," + e.clientY + "px)";
+}
+
+// ---- The rules of a level (see CLAUDE.md) ----
+
+function problems(g) {
+	var out = [];
+	var launches = [], portals = 0, stars = 0;
+	for (var r = 0; r < ROWS; r++) {
+		for (var c = 0; c < COLS; c++) {
+			var code = g[r][c];
+			if (code == -1) launches.push([r, c]);
+			if (code == 9) portals++;
+			if (code == 3) {
+				stars++;
+				var under = r + 1 < ROWS ? g[r + 1][c] : 0;
+				if (under == 0 || under == -1 || under == 9)
+					out.push("The star in row " + (r + 1) + ", column " + (c + 1) + " has nothing under it: it will fall.");
+			}
+			var edge = r == 0 || c == 0 || r == ROWS - 1 || c == COLS - 1;
+			if (edge && code != 1 && code != 4 && code != 7)
+				out.push("The border is open in row " + (r + 1) + ", column " + (c + 1) + ": a ball that leaves never stops and the level never ends.");
+		}
+	}
+	if (launches.length != 1)
+		out.push(launches.length ? "There is more than one launch point." : "There is no launch point.");
+	else {
+		var lr = launches[0][0], lc = launches[0][1];
+		if (lc < 3 || lc > 7 || lr < 3 || lr > 13)
+			out.push("The launch point has to be in the pale area (columns 4 to 8, rows 4 to 14), so there is room to pull back in any direction.");
+		if (lr > 0 && lc > 0 && (g[lr - 1][lc - 1] != 0 || g[lr - 1][lc] != 0 || g[lr][lc - 1] != 0))
+			out.push("The ball sits on the top left corner of the launch cell: the three cells up and left of it have to be empty.");
+	}
+	if (stars == 0)
+		out.push("There are no stars to collect.");
+	if (portals != 0 && portals != 2)
+		out.push("Portals come in pairs: there is only one.");
+	return out;
+}
+
+function showProblems() {
+	var list = document.getElementById("problems");
+	list.textContent = "";
+	var found = problems(grid);
+	if (!found.length)
+		found = [null];
+	found.slice(0, 6).forEach(function(text) {
+		var li = document.createElement("li");
+		if (text === null) {
+			li.className = "fine";
+			li.textContent = "No problems with the rules of a level.";
+		} else
+			li.textContent = text;
+		list.appendChild(li);
+	});
+}
+
+// ---- The code ----
+
+function toCode(g) {
+	return "\t\t[\n" + g.map(function(row) {
+		return "\t\t [" + row.join(", ") + "]";
+	}).join(", \n") + "\n\t\t],";
+}
+
+function fromCode(text) {
+	text = text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/.*$/gm, " ");
+	var numbers = text.match(/-?\d+/g) || [];
+	if (numbers.length != ROWS * COLS)
+		return "A level has 16 rows of 10 numbers (160). There are " + numbers.length + " here.";
+	var g = [];
+	for (var r = 0; r < ROWS; r++) {
+		g.push([]);
+		for (var c = 0; c < COLS; c++) {
+			var n = parseInt(numbers[r * COLS + c], 10);
+			if (!VALID[n])
+				return "“" + n + "” is not a piece (they go from -1 to 9).";
+			g[r].push(n);
+		}
+	}
+	return g;
+}
+
+function note(text, bad) {
+	var el = document.getElementById("codeNote");
+	el.textContent = text;
+	el.className = bad ? "bad" : "";
+}
+
+// ---- Changing the level ----
+
+var playTimer = null;
+
+function changed(keepSolution) {
+	if (!keepSolution) {
+		solution = null;
+		document.getElementById("watch").disabled = true;
+	}
+	render();
+	showProblems();
+	codeBox.value = toCode(grid);
+	try {
+		localStorage.setItem("editorLevel", JSON.stringify(grid));
+	} catch (err) {}
+	// The game follows what is drawn, a moment after the last change
+	clearTimeout(playTimer);
+	playTimer = setTimeout(play, 350);
+}
+
+function remember() {
+	undoStack.push(JSON.stringify(grid));
+	if (undoStack.length > 200)
+		undoStack.shift();
+}
+
+function put(code, r, c) {
+	if (r < 0 || c < 0 || r >= ROWS || c >= COLS || grid[r][c] == code)
+		return false;
+	if (code == -1 || code == 9) {
+		// One launch point; two portals at most (the oldest gives way)
+		var others = [];
+		for (var y = 0; y < ROWS; y++)
+			for (var x = 0; x < COLS; x++)
+				if (grid[y][x] == code && !(y == r && x == c))
+					others.push([y, x]);
+		while (others.length > (code == 9 ? 1 : 0)) {
+			var gone = others.shift();
+			grid[gone[0]][gone[1]] = 0;
+		}
+	}
+	grid[r][c] = code;
+	return true;
+}
+
+function setGrid(g) {
+	remember();
+	grid = g;
+	changed();
+}
+
+function cellAt(e) {
+	var box = canvas.getBoundingClientRect();
+	var c = Math.floor((e.clientX - box.left) / box.width * COLS);
+	var r = Math.floor((e.clientY - box.top) / box.height * ROWS);
+	if (e.clientX < box.left || e.clientX >= box.right || e.clientY < box.top || e.clientY >= box.bottom)
+		return null;
+	return [r, c];
+}
+
+// On the level: paint, erase, or pick a piece up and put it somewhere else
+var stroke = null;
+
+canvas.addEventListener("pointerdown", function(e) {
+	if (!G || measuring)
+		return;
+	var cell = cellAt(e);
+	if (!cell)
+		return;
+	e.preventDefault();
+	canvas.setPointerCapture(e.pointerId);
+	var erasing = e.button == 2 || tool === 0;
+	if (tool === "move" && !erasing) {
+		var code = grid[cell[0]][cell[1]];
+		if (code == 0)
+			return;
+		remember();
+		grid[cell[0]][cell[1]] = 0;
+		stroke = { carrying : code, from : cell };
+		drawGhost(code);
+		moveGhost(e);
+		render();
+		return;
+	}
+	remember();
+	stroke = { paint : erasing ? 0 : tool, dirty : false };
+	if (put(stroke.paint, cell[0], cell[1])) {
+		stroke.dirty = true;
+		render();
+	}
+});
+
+canvas.addEventListener("pointermove", function(e) {
+	if (!stroke)
+		return;
+	if (stroke.carrying !== undefined) {
+		moveGhost(e);
+		return;
+	}
+	var cell = cellAt(e);
+	if (cell && put(stroke.paint, cell[0], cell[1])) {
+		stroke.dirty = true;
+		render();
+	}
+});
+
+function endStroke(e) {
+	if (!stroke)
+		return;
+	var done = stroke;
+	stroke = null;
+	ghost.style.display = "none";
+	if (done.carrying !== undefined) {
+		var cell = e.type == "pointercancel" ? done.from : cellAt(e);
+		// Dropped outside the level: it is gone
+		if (cell)
+			put(done.carrying, cell[0], cell[1]);
+		changed();
+	} else if (done.dirty)
+		changed();
+	else
+		undoStack.pop();
+}
+canvas.addEventListener("pointerup", endStroke);
+canvas.addEventListener("pointercancel", endStroke);
+canvas.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+
+// The pieces: a click chooses what to paint with, a drag takes one to the level
+function buildPalette() {
+	var box = document.getElementById("palette");
+	box.textContent = "";
+	TOOLS.forEach(function(t) {
+		var b = document.createElement("button");
+		b.type = "button";
+		b.className = "tool" + (t.code === tool ? " on" : "");
+		var icon = document.createElement("canvas");
+		icon.width = icon.height = 72;
+		var ctx = icon.getContext("2d");
+		ctx.setTransform(2, 0, 0, 2, 6, 6);
+		drawCode(ctx, t.code);
+		b.appendChild(icon);
+		b.appendChild(document.createTextNode(t.name));
+
+		var drag = null;
+		b.addEventListener("pointerdown", function(e) {
+			drag = { x : e.clientX, y : e.clientY, moving : false };
+			b.setPointerCapture(e.pointerId);
+		});
+		b.addEventListener("pointermove", function(e) {
+			if (!drag || typeof t.code != "number" || t.code === 0 || measuring)
+				return;
+			if (!drag.moving && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 8) {
+				drag.moving = true;
+				drawGhost(t.code);
+			}
+			if (drag.moving)
+				moveGhost(e);
+		});
+		function finish(e) {
+			if (!drag)
+				return;
+			var was = drag;
+			drag = null;
+			ghost.style.display = "none";
+			if (was.moving && e.type == "pointerup") {
+				var cell = cellAt(e);
+				if (cell) {
+					remember();
+					if (put(t.code, cell[0], cell[1]))
+						changed();
+					else
+						undoStack.pop();
+				}
+				return;
+			}
+			if (e.type == "pointerup") {
+				tool = t.code;
+				buildPalette();
+			}
+		}
+		b.addEventListener("pointerup", finish);
+		b.addEventListener("pointercancel", finish);
+		box.appendChild(b);
+	});
+}
+
+// ---- Buttons ----
+
+document.getElementById("undo").addEventListener("click", function() {
+	if (!undoStack.length || measuring)
+		return;
+	grid = JSON.parse(undoStack.pop());
+	changed();
+});
+
+document.getElementById("clear").addEventListener("click", function() {
+	if (!measuring)
+		setGrid(emptyLevel());
+});
+
+document.getElementById("load").addEventListener("change", function() {
+	if (this.value !== "" && G && !measuring) {
+		setGrid(copyOf(G.gameLevels()[+this.value]));
+		note("Level " + (+this.value + 1) + " of the game loaded.");
+	}
+	this.value = "";
+});
+
+document.getElementById("import").addEventListener("click", importCode);
+codeBox.addEventListener("paste", function() {
+	// What is pasted over the whole box is taken at once
+	setTimeout(function() {
+		var g = fromCode(codeBox.value);
+		if (typeof g != "string")
+			importCode();
+	}, 0);
+});
+
+function importCode() {
+	if (measuring)
+		return;
+	var g = fromCode(codeBox.value);
+	if (typeof g == "string") {
+		note(g, true);
+		return;
+	}
+	setGrid(g);
+	note("Level imported.");
+}
+
+document.getElementById("copy").addEventListener("click", function() {
+	var text = toCode(grid);
+	codeBox.value = text;
+	function fallback() {
+		codeBox.focus();
+		codeBox.select();
+		try {
+			document.execCommand("copy");
+			note("Copied. Paste it in Levels, in scripts/game.js.");
+		} catch (err) {
+			note("Select the text and copy it by hand.", true);
+		}
+	}
+	if (navigator.clipboard && navigator.clipboard.writeText)
+		navigator.clipboard.writeText(text).then(function() {
+			note("Copied. Paste it in Levels, in scripts/game.js.");
+		}, fallback);
+	else
+		fallback();
+});
+
+// ---- Playing and measuring ----
+
+function play() {
+	clearTimeout(playTimer);
+	if (G && grid && !measuring)
+		G.testLevel(copyOf(grid));
+}
+document.getElementById("play").addEventListener("click", play);
+
+// The same measure that was used to put the levels of the game in order:
+// 216 single shots (36 directions, 6 strengths), and how many of them win.
+function allShots() {
+	var shots = [];
+	[0.27, 0.4, 0.53, 0.67, 0.83, 1].forEach(function(power) {
+		for (var a = 0; a < 360; a += 10)
+			shots.push([+(power * 30 * Math.cos(a * Math.PI / 180)).toFixed(3), +(power * 30 * Math.sin(a * Math.PI / 180)).toFixed(3)]);
+	});
+	return shots;
+}
+
+function verdict(wins) {
+	if (wins >= 40) return "very easy";
+	if (wins >= 15) return "easy";
+	if (wins >= 5) return "medium";
+	return "hard";
+}
+
+function progress(part) {
+	var bar = document.getElementById("bar");
+	bar.style.visibility = part === null ? "hidden" : "visible";
+	bar.firstChild.style.width = Math.round((part || 0) * 100) + "%";
+}
+
+function say(html) {
+	document.getElementById("difficulty").innerHTML = html;
+}
+
+document.getElementById("measure").addEventListener("click", function() {
+	if (!G || measuring)
+		return;
+	var found = problems(grid);
+	if (found.length) {
+		say("Fix the problems under the level first: a level that breaks the rules may never end.");
+		return;
+	}
+	clearTimeout(playTimer);
+	measuring = true;
+	this.disabled = true;
+	var button = this;
+	var level = copyOf(grid);
+	var shots = allShots();
+	var first = [];
+	var wins = 0;
+	var best = null;
+	var i = 0;
+	var firsts = null, pairs = 0, pairWins = 0, tried = 0, j = 0, k = 0;
+	say("Trying 216 shots…");
+
+	function finish(html) {
+		measuring = false;
+		button.disabled = false;
+		progress(null);
+		solution = best;
+		document.getElementById("watch").disabled = !best;
+		say(html);
+		G.testLevel(copyOf(grid));
+	}
+
+	function one() {
+		var until = Date.now() + 40;
+		while (i < shots.length && Date.now() < until) {
+			var result = G.simulateShots(level, [shots[i]]);
+			first.push({ shot : shots[i], left : result.starsLeft });
+			if (result.won) {
+				wins++;
+				best = best || [shots[i]];
+			}
+			i++;
+		}
+		progress(i / shots.length);
+		if (i < shots.length) {
+			setTimeout(one, 0);
+			return;
+		}
+		if (wins > 0) {
+			finish("<b>" + wins + " of 216</b> single shots win: <b>" + verdict(wins) + "</b>. For comparison, the levels of the game go from more than 100 (the first ones) to 1 or none (the last of each world).");
+			return;
+		}
+		// No single shot wins: the six first shots that leave fewest stars, each with every second shot
+		firsts = first.slice().sort(function(a, b) { return a.left - b.left; }).slice(0, 6);
+		pairs = firsts.length * shots.length;
+		say("No single shot wins. Trying pairs of shots…");
+		setTimeout(two, 0);
+	}
+
+	function two() {
+		var until = Date.now() + 40;
+		while (j < firsts.length && Date.now() < until) {
+			var result = G.simulateShots(level, [firsts[j].shot, shots[k]]);
+			tried++;
+			if (result.won) {
+				pairWins++;
+				best = best || [firsts[j].shot, shots[k]];
+			}
+			k++;
+			if (k >= shots.length) {
+				k = 0;
+				j++;
+			}
+		}
+		progress(tried / pairs);
+		if (j < firsts.length) {
+			setTimeout(two, 0);
+			return;
+		}
+		if (pairWins > 0)
+			finish("No single shot wins. With two balls, <b>" + pairWins + " of " + pairs + "</b> pairs tried win: <b>" + (pairWins >= 60 ? "hard" : "very hard") + "</b>. It needs at least two balls, so two stars at most.");
+		else
+			finish("<b>No win found</b> with one ball or with the " + pairs + " pairs tried (three balls are not tried). It is probably too hard, or impossible.");
+	}
+
+	setTimeout(one, 30);
+});
+
+// Replays the shots that the measure found. The game launches them itself,
+// each at the same step as in the measure: a shot that only just wins would
+// not win if it left a moment later.
+document.getElementById("watch").addEventListener("click", function() {
+	if (!G || !solution || measuring)
+		return;
+	clearTimeout(playTimer);
+	G.testLevel(copyOf(grid), solution);
+});
+
+// ---- Start ----
+
+frame.addEventListener("load", function() {
+	G = frame.contentWindow;
+	if (typeof G.testLevel != "function") {
+		say("The game did not load: open this page from the same server as the game.");
+		G = null;
+		return;
+	}
+	var select = document.getElementById("load");
+	var levels = G.gameLevels();
+	for (var i = 0; i < levels.length; i++) {
+		var option = document.createElement("option");
+		option.value = i;
+		option.textContent = "Level " + (i + 1);
+		select.appendChild(option);
+	}
+	try {
+		var saved = JSON.parse(localStorage.getItem("editorLevel"));
+		if (saved && saved.length == ROWS && saved[0].length == COLS)
+			grid = saved;
+	} catch (err) {}
+	grid = grid || emptyLevel();
+	buildPalette();
+	changed();
+});
+</script>
+</body>
+</html>

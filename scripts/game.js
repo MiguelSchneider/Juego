@@ -2698,6 +2698,11 @@ var menuPage = 0;
 // Shows the menu at a page (PAGE_SIZE levels, two worlds); without a page,
 // at the one of the level that was being played
 function initMenu(page) {
+	// The level editor has no menu to go back to
+	if (testing) {
+		restartLevel();
+		return;
+	}
 	stopLoop();
 	cancelDrag();
 
@@ -3037,6 +3042,116 @@ function swipeEnd() {
 	grid.style.transform = grid.style.opacity = '';
 }
 
+//////////////////////
+//////////////////////
+//
+// FOR THE LEVEL EDITOR (editor.html)
+//
+//////////////////////
+//////////////////////
+
+// The editor shows the game in a frame and calls these. "testing" is the grid
+// being tried: while it is set the game plays that level and nothing else,
+// and no result is saved.
+var testing = null;
+var simulating = false;
+var autoShots = null;   // shots that the game launches by itself, see step()
+
+function gameLevels() {
+	return Levels;
+}
+
+// A level looks like the world of the latest piece it uses
+function worldOfGrid(grid) {
+	var worldOfCode = { 2 : 1, 5 : 2, 6 : 3, 8 : 4, 7 : 5, 9 : 6 };
+	var w = 0;
+	for (var r = 0; r < grid.length; r++)
+		for (var c = 0; c < grid[r].length; c++)
+			w = Math.max(w, worldOfCode[grid[r][c]] || 0);
+	return w;
+}
+
+function testLevel(grid, shots) {
+	testing = grid;
+	runLevel(worldOfGrid(grid) * WORLD_SIZE);
+	autoShots = shots ? shots.slice() : null;
+}
+
+// Plays a level without drawing it, as fast as the machine can: each shot
+// ([vx, vy], a launch velocity) is launched when everything has been still
+// for half a second, as a careful player would do. Says whether it was won.
+// The game is left stopped: call testLevel() again to show the level.
+function simulateShots(grid, shots, maxSteps) {
+	stopLoop();
+	hidePanels();
+	var sound = soundOn;
+	soundOn = false;
+	simulating = true;
+	autoShots = null;
+	testing = grid;
+	launchedBalls = 0;
+	stoppedSteps = 0;
+	celebrating = 0;
+	particles = [];
+	stopConfetti();
+	createLevel(grid);
+	stars = countStars();
+	running = true;
+	var steps = 0;
+	var next = 0;
+	var won = false;
+	maxSteps = maxSteps || 60 * 60;
+	while (running && steps < maxSteps) {
+		step();
+		steps++;
+		if (celebrating > 0) {
+			won = true;
+			break;
+		}
+		if (running && stoppedSteps >= 30) {
+			if (next < shots.length && launchedBalls < MAX_BALLS) {
+				launchBall(shots[next][0], shots[next][1]);
+				next++;
+			} else if (next >= shots.length)
+				break;
+		}
+	}
+	var left = countStars();
+	running = false;
+	simulating = false;
+	celebrating = 0;
+	stopConfetti();
+	soundOn = sound;
+	return { won : won, starsLeft : left, balls : next, steps : steps };
+}
+
+// Any cell of a level in a tile of 30 x 30 at (0, 0), for the editor. The
+// launch point is the corner of its cell, so the ball is drawn there.
+function drawTile(ctx, code) {
+	ctx.save();
+	if (code == 1)
+		drawWallTile(ctx);
+	else if (code == 4)
+		drawFloorTile(ctx);
+	else if (code == 7)
+		drawSpikeTile(ctx);
+	else if (code == -1) {
+		ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+		ctx.lineWidth = 3;
+		ctx.beginPath();
+		ctx.arc(0, 0, 19, 0, Math.PI * 2);
+		ctx.stroke();
+		drawGota(ctx, 0, 0, {});
+	} else {
+		var pieces = { 2 : "block", 3 : "star", 5 : "trampoline", 6 : "ice", 8 : "bomb", 9 : "portal" };
+		ctx.translate(15, 15);
+		if (pieces[code])
+			drawPiece(ctx, pieces[code], 0);
+	}
+	ctx.restore();
+	ctx.globalAlpha = 1;
+}
+
 function startGame() {
 	document.getElementById("main").style.display = 'none';
 }
@@ -3046,6 +3161,10 @@ function restartLevel() {
 }
 
 function nextLevel() {
+	if (testing) {
+		restartLevel();
+		return;
+	}
 	if (LEVEL + 1 < Levels.length) {
 		// The next level can be in a world that still needs more stars: then
 		// the menu shows how many are missing
@@ -3164,9 +3283,9 @@ function runLevel(Next_Level) {
 	celebrating = 0;
 	particles = [];
 	stopConfetti();
-	document.getElementById("level").textContent = "Level " + (LEVEL + 1);
+	document.getElementById("level").textContent = testing ? "Test" : "Level " + (LEVEL + 1);
 
-	createLevel(Levels[LEVEL]);
+	createLevel(testing || Levels[LEVEL]);
 	createBackground();
 	showBalls();
 
@@ -3572,6 +3691,13 @@ function step() {
 		celebrate();
 	} else if (launchedBalls >= MAX_BALLS && stoppedSteps >= STOPPED_STEPS_TO_FAIL) {
 		levelFailed();
+	}
+
+	// The editor showing a solution: each shot at the very step at which
+	// simulateShots() launched it, or the result would not be the same
+	if (autoShots && autoShots.length && running && celebrating == 0 && stoppedSteps >= 30 && launchedBalls < MAX_BALLS) {
+		var shot = autoShots.shift();
+		launchBall(shot[0], shot[1]);
 	}
 }
 
@@ -5225,13 +5351,17 @@ function celebrate() {
 	celebrating = CELEBRATE_STEPS;
 	cancelDrag();
 	// The best result is kept
-	if (ratingNow() > getScore(LEVEL))
+	if (!testing && ratingNow() > getScore(LEVEL))
 		setScore(LEVEL, ratingNow());
 	confetti();
 	playPassed();
 }
 
 function levelPassed() {
+	if (simulating) {
+		running = false;
+		return;
+	}
 	cancelDrag();
 
 	// The stars of this attempt
@@ -5241,6 +5371,10 @@ function levelPassed() {
 }
 
 function levelFailed() {
+	if (simulating) {
+		running = false;
+		return;
+	}
 	stopLoop();
 	cancelDrag();
 	draw();

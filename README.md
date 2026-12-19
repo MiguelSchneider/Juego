@@ -121,3 +121,14 @@ Plain JavaScript and an HTML canvas, with [Box2dWeb](https://github.com/hecht-so
 While the levels are being developed, every level can be opened from the menu (`unlockAllLevels` at the top of `scripts/game.js`). Set it to `false` so that worlds and levels have to be earned; meanwhile, opening the game with `?locked` at the end of the address plays with the locks on.
 
 A service worker (`sw.js`) stores the files for offline play.
+
+## Level editor
+
+Open [`editor.html`](https://miguelschneider.github.io/Juego/editor.html) (or `http://localhost:8000/editor.html` when running locally) to make levels in the browser:
+
+- **Pieces:** click one and paint on the level, or drag it there. With Move, drag what is on the level to another place; drop it outside to delete it.
+- **Play it:** the level is playable at once, next to the drawing.
+- **Measure difficulty:** tries 216 shots and says how many win, the measure used to put the levels of the game in order; "Watch a winning shot" replays one.
+- **Code:** the level as the array that goes in `Levels`, in `scripts/game.js`. Copy it from there, or paste the array of an existing level and import it. Any level of the game can also be loaded from the list at the top.
+
+It warns when a level breaks one of the rules (an open border, a star with nothing under it, the launch point too near an edge).

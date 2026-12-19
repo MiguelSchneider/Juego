@@ -346,6 +346,14 @@
 		background: rgba(255, 255, 255, 0.55);
 		box-shadow: 0 5px 0 rgba(31, 77, 43, 0.13), 0 10px 22px rgba(31, 77, 43, 0.12);
 	}
+	/* The last page can have one world only, and that world few levels */
+	.worldCard:only-child {
+		flex: none;
+	}
+	.worldCard:only-child .worldBanner {
+		flex: none;
+		height: 170px;
+	}
 	.worldBanner {
 		position: relative;
 		flex: 1 1 0;

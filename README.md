@@ -32,7 +32,7 @@ A whole shot, from pulling back to the last star. Watch the blocks while the sho
 
 - **Gota** stretches when it flies, squashes when it bounces and smiles when it gets a star.
 - **The orange blocks** are made of jelly. They follow the ball with their eyes while you aim, more and more afraid the harder you pull; they scream when they fall, wobble when they are hit and cheer when you win.
-- **80 levels in 8 worlds**, with walls that bounce, grass that does not, and stars that fall if you knock away what holds them. Each world brings a new piece: blocks, trampolines, ice, bombs, spikes and portals.
+- **80 levels in 8 worlds** (and a ninth that is growing), with walls that bounce, grass that does not, and stars that fall if you knock away what holds them. Each world brings a new piece: blocks, trampolines, ice, bombs, spikes and portals.
 - Stars that glow and twinkle, a trail behind a fast ball, sparks, and confetti that rains when you win and piles up on the floor and the blocks like snow.
 - Sound effects and music, with a button to switch them off.
 
@@ -71,6 +71,7 @@ There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens
 | 6 Thorn Woods | spikes |
 | 7 Portal Night | portals |
 | 8 Grand Tour | everything at once |
+| 9 Stardust Lab | hand-made levels, drawn with the level editor (still growing) |
 
 The pieces:
 

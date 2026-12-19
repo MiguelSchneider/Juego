@@ -1643,6 +1643,29 @@ const Levels = new Array (
 		 [1, 0, 4, 0, 0, 0, 0, 9, 0, 1], 
 		 [1, 7, 7, 7, 5, 5, 7, 7, 7, 1], 
 		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+		],
+
+		// ======== World 9 · Stardust Lab: the owner's own levels, made with editor.html ========
+		// (still being filled: new levels are added at the end)
+
+		// 80: Glass ceiling
+		[
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 6, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 6, 0, 9, 0, 1], 
+		 [1, 0, 0, 0, 0, 6, 0, 0, 0, 1], 
+		 [1, 3, 3, 0, 0, 6, 0, 3, 0, 1], 
+		 [1, 6, 6, 6, 6, 1, 1, 1, 1, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, -1, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 2, 0, 2, 0, 0, 0, 0, 1], 
+		 [1, 6, 6, 2, 6, 6, 0, 0, 0, 1], 
+		 [1, 0, 0, 2, 0, 0, 0, 9, 0, 1], 
+		 [1, 3, 0, 2, 0, 0, 0, 0, 0, 1], 
+		 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 		]
 
 );
@@ -1855,7 +1878,9 @@ const Worlds = [
 	{ name : "Portal Night",  adds : "New: portals",           colour : "#4A3F96",
 	  sky : ["#2B2F77", "#5B4FA8", "#B58AD6"], hills : ["#5A4DA6", "#4A3F96", "#3C3384"] },
 	{ name : "Grand Tour",    adds : "Everything at once",     colour : "#1F9E8C",
-	  sky : ["#6FE3D6", "#C9F5D9", "#FFF3B0"], hills : ["#8ADBC0", "#74CFB0", "#5FC2A0"] }
+	  sky : ["#6FE3D6", "#C9F5D9", "#FFF3B0"], hills : ["#8ADBC0", "#74CFB0", "#5FC2A0"] },
+	{ name : "Stardust Lab",  adds : "Hand-made levels",       colour : "#D6369B",
+	  sky : ["#1B1447", "#6A2C8F", "#FF8FB8"], hills : ["#8B3FA0", "#6F2F8C", "#552377"] }
 ];
 
 function worldOf(level) {
@@ -2818,7 +2843,8 @@ function worldHeading(world) {
 		for (var i = from; i < from + WORLD_SIZE && i < Levels.length; i++)
 			won += getScore(i);
 		state.appendChild(svgIcon(STAR_PATH, "0 0 24 24", "star on"));
-		state.appendChild(document.createTextNode(" " + won + "/" + (WORLD_SIZE * MAX_BALLS) + " \u00B7 " + Worlds[world].adds));
+		var levels = Math.min(Levels.length, from + WORLD_SIZE) - from;
+		state.appendChild(document.createTextNode(" " + won + "/" + (levels * MAX_BALLS) + " \u00B7 " + Worlds[world].adds));
 	} else {
 		state.appendChild(svgIcon(LOCK_PATH, "0 0 24 29", "lock"));
 		state.appendChild(document.createTextNode(" " + (starsNeeded(world) - starsBefore(world)) + " more "));
@@ -2835,7 +2861,7 @@ function worldHeading(world) {
 // brings, big, on the right. It is drawn every frame because the clouds
 // drift and the pieces are alive. The canvas takes the size the page gives it.
 var worldScenes = [];
-const WORLD_PIECES = [["star"], ["block"], ["trampoline"], ["ice"], ["bomb"], ["spikes"], ["portal"], ["block", "bomb", "portal"]];
+const WORLD_PIECES = [["star"], ["block"], ["trampoline"], ["ice"], ["bomb"], ["spikes"], ["portal"], ["block", "bomb", "portal"], ["ice", "star", "portal"]];
 const stillBody = {
 	GetPosition : function() { return { x : 0, y : 0 }; },
 	GetAngle : function() { return 0; },

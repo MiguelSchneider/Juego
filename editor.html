@@ -959,8 +959,16 @@ function say(html) {
 	document.getElementById("difficulty").innerHTML = html;
 }
 
+var stopMeasuring = false;
+
 document.getElementById("measure").addEventListener("click", function() {
-	if (!G || measuring)
+	if (measuring) {
+		// While it works the button is "Stop": what was found so far is enough
+		if (this.textContent == "Stop")
+			stopMeasuring = true;
+		return;
+	}
+	if (!G)
 		return;
 	var found = problems(grid);
 	if (found.length) {
@@ -970,7 +978,9 @@ document.getElementById("measure").addEventListener("click", function() {
 	clearTimeout(playTimer);
 	stopPreview();
 	measuring = true;
-	this.disabled = true;
+	stopMeasuring = false;
+	this.textContent = "Stop";
+	document.getElementById("suggest").disabled = true;
 	var button = this;
 	var level = copyOf(grid);
 	var shots = allShots();
@@ -983,7 +993,8 @@ document.getElementById("measure").addEventListener("click", function() {
 
 	function finish(html) {
 		measuring = false;
-		button.disabled = false;
+		button.textContent = "Measure difficulty";
+		document.getElementById("suggest").disabled = false;
 		progress(null);
 		solution = best;
 		document.getElementById("watch").disabled = !best;
@@ -1003,6 +1014,10 @@ document.getElementById("measure").addEventListener("click", function() {
 			i++;
 		}
 		progress(i / shots.length);
+		if (stopMeasuring && i < shots.length) {
+			finish("Stopped after " + i + " of 216 single shots: <b>" + wins + "</b> of them win.");
+			return;
+		}
 		if (i < shots.length) {
 			setTimeout(one, 0);
 			return;
@@ -1034,6 +1049,11 @@ document.getElementById("measure").addEventListener("click", function() {
 			}
 		}
 		progress(tried / pairs);
+		if (stopMeasuring && j < firsts.length) {
+			finish("No single shot wins. Stopped after " + tried + " of " + pairs + " pairs of shots: " +
+				(pairWins > 0 ? "<b>" + pairWins + "</b> of them win, so it can be won with two balls." : "<b>none</b> of them wins so far."));
+			return;
+		}
 		if (j < firsts.length) {
 			setTimeout(two, 0);
 			return;

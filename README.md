@@ -130,6 +130,7 @@ Open [`editor.html`](https://miguelschneider.github.io/Juego/editor.html) (or `h
 - **Pieces:** click one and paint on the level, or drag it there. With Move, drag what is on the level to another place; drop it outside to delete it.
 - **Play it:** the level is playable at once, next to the drawing.
 - **Measure difficulty:** tries 216 shots and says how many win, the measure used to put the levels of the game in order; "Watch a winning shot" replays one.
+- **Suggest small changes:** for a level that cannot be won with one ball, tries taking away or moving each piece one cell and lists the changes that make it winnable with one, each with a button to apply it.
 - **Code:** the level as the array that goes in `Levels`, in `scripts/game.js`. Copy it from there, or paste the array of an existing level and import it. Any level of the game can also be loaded from the list at the top.
 
 It warns when a level breaks one of the rules (an open border, a star with nothing under it, the launch point too near an edge).

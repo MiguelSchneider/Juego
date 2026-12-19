@@ -195,6 +195,31 @@
 	#difficulty b {
 		font-weight: 900;
 	}
+	#ideas {
+		margin: 6px 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1.35;
+	}
+	#ideas li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 5px;
+		padding: 6px 8px;
+		border-radius: 10px;
+		background: #FFF8D6;
+	}
+	#ideas li span {
+		flex: 1;
+	}
+	#ideas button {
+		font-size: 12px;
+		padding: 5px 10px;
+		white-space: nowrap;
+	}
 	#bar {
 		height: 6px;
 		margin-top: 6px;
@@ -273,9 +298,11 @@
 			<button type="button" id="play" class="go">Restart</button>
 			<button type="button" id="measure">Measure difficulty</button>
 			<button type="button" id="watch" disabled>Watch a winning shot</button>
+			<button type="button" id="suggest">Suggest small changes</button>
 		</div>
 		<div id="bar"><i></i></div>
 		<p id="difficulty">Play the level here. “Measure difficulty” tries 216 shots and counts how many win.</p>
+		<ul id="ideas"></ul>
 	</section>
 
 	<section id="codeBox" class="card">
@@ -548,6 +575,7 @@ function changed(keepSolution) {
 	render();
 	showProblems();
 	showCurrent();
+	document.getElementById("ideas").textContent = "";
 	codeBox.value = toCode(grid);
 	try {
 		localStorage.setItem("editorLevel", JSON.stringify(grid));
@@ -987,6 +1015,191 @@ document.getElementById("measure").addEventListener("click", function() {
 
 	setTimeout(one, 30);
 });
+
+// ---- Small changes that make the level winnable with one ball ----
+//
+// Every change of one piece that keeps the rules: taking a piece away, moving
+// a piece one cell, moving the launch point one cell. Each is tried with half
+// of the 216 shots, and the ones that win with all of them, to count.
+
+function smallChanges(g) {
+	var out = [], seen = {};
+	var names = {};
+	TOOLS.forEach(function(t) { names[t.code] = t.name.toLowerCase(); });
+	var sides = [[-1, 0, "up"], [1, 0, "down"], [0, -1, "left"], [0, 1, "right"],
+		[-1, -1, "up and left"], [-1, 1, "up and right"], [1, -1, "down and left"], [1, 1, "down and right"]];
+	function add(next, text) {
+		var key = JSON.stringify(next);
+		if (seen[key] || problems(next).length)
+			return;
+		seen[key] = true;
+		out.push({ grid : next, text : text });
+	}
+	for (var r = 1; r < ROWS - 1; r++) {
+		for (var c = 1; c < COLS - 1; c++) {
+			var code = g[r][c];
+			if (code == 0)
+				continue;
+			var where = code == -1 ? "the launch point" : "the " + names[code] + " in row " + (r + 1) + ", column " + (c + 1) + ",";
+			if (code != -1 && code != 3 && code != 9) {
+				var without = copyOf(g);
+				without[r][c] = 0;
+				add(without, "Remove " + where.slice(0, -1) + ".");
+			}
+			// The launch point also goes diagonally: it is the piece that changes most with least
+			for (var k = 0; k < (code == -1 ? 8 : 4); k++) {
+				var nr = r + sides[k][0], nc = c + sides[k][1];
+				if (nr < 1 || nc < 1 || nr > ROWS - 2 || nc > COLS - 2 || g[nr][nc] != 0)
+					continue;
+				var moved = copyOf(g);
+				moved[r][c] = 0;
+				moved[nr][nc] = code;
+				add(moved, "Move " + where + " one cell " + sides[k][2] + ".");
+			}
+		}
+	}
+	return out;
+}
+
+var stopSuggesting = false;
+
+document.getElementById("suggest").addEventListener("click", function() {
+	var button = this;
+	if (measuring) {
+		// While it works the button is "Stop"
+		if (button.textContent == "Stop")
+			stopSuggesting = true;
+		return;
+	}
+	if (!G)
+		return;
+	if (problems(grid).length) {
+		say("Fix the problems under the level first: a level that breaks the rules may never end.");
+		return;
+	}
+	clearTimeout(playTimer);
+	measuring = true;
+	stopSuggesting = false;
+	button.textContent = "Stop";
+	document.getElementById("measure").disabled = true;
+	document.getElementById("ideas").textContent = "";
+
+	var level = copyOf(grid);
+	var shots = allShots();
+	// Half of the shots, like the squares of one colour of a chessboard
+	var half = shots.filter(function(shot, n) { return (Math.floor(n / 36) + n % 36) % 2 == 0; });
+	var list = smallChanges(level);
+	var i = 0, n = 0, wins = 0, winning = null;
+	var good = [], checked = 0;
+	say("Trying the level as it is…");
+
+	function finish(html, ideas) {
+		measuring = false;
+		button.textContent = "Suggest small changes";
+		document.getElementById("measure").disabled = false;
+		progress(null);
+		say(html);
+		showIdeas(ideas || []);
+		G.testLevel(copyOf(grid));
+	}
+
+	function count(lv, set, from) {
+		// A few shots of one level; returns true when the set is finished
+		var until = Date.now() + 40;
+		while (n < set.length && Date.now() < until) {
+			if (G.simulateShots(lv, [set[n]]).won) {
+				wins++;
+				winning = winning || [set[n]];
+			}
+			n++;
+		}
+		return n >= set.length;
+	}
+
+	function asItIs() {
+		if (!count(level, shots)) {
+			progress(0.05 * n / shots.length);
+			setTimeout(asItIs, 0);
+			return;
+		}
+		if (wins > 0) {
+			solution = winning;
+			document.getElementById("watch").disabled = false;
+			finish("It can already be won with one ball: <b>" + wins + " of 216</b> single shots win. Nothing to change.");
+			return;
+		}
+		n = 0; wins = 0; winning = null;
+		say("No single shot wins. Trying " + list.length + " small changes…");
+		setTimeout(each, 0);
+	}
+
+	function each() {
+		if (stopSuggesting || i >= list.length) {
+			good.sort(function(a, b) { return b.wins - a.wins; });
+			good = good.slice(0, 8);
+			i = 0; n = 0; wins = 0; winning = null;
+			setTimeout(exact, 0);
+			return;
+		}
+		if (count(list[i].grid, half)) {
+			if (wins > 0)
+				good.push({ grid : list[i].grid, text : list[i].text, wins : wins, shot : winning });
+			i++; n = 0; wins = 0; winning = null;
+			say("No single shot wins. Trying " + list.length + " small changes… " + good.length + " found so far.");
+		}
+		progress(0.05 + 0.85 * (i + n / half.length) / list.length);
+		setTimeout(each, 0);
+	}
+
+	// The best ones again, with all the shots, to give the same number as the measure
+	function exact() {
+		if (i >= good.length) {
+			good.sort(function(a, b) { return b.wins - a.wins; });
+			var tried = stopSuggesting ? "Stopped before trying all the changes. " : "";
+			if (!good.length)
+				finish(tried + "<b>No single small change</b> of the " + (stopSuggesting ? "ones" : list.length) + " tried makes it winnable with one ball. It needs a bigger change.");
+			else
+				finish(tried + "No single shot wins as it is. These changes of one piece make it winnable with <b>one ball</b> (in brackets, how many of 216 single shots win):", good.slice(0, 6));
+			return;
+		}
+		if (count(good[i].grid, shots)) {
+			good[i].wins = wins;
+			good[i].shot = winning || good[i].shot;
+			i++; n = 0; wins = 0; winning = null;
+		}
+		progress(0.9 + 0.1 * i / good.length);
+		setTimeout(exact, 0);
+	}
+
+	setTimeout(asItIs, 30);
+});
+
+function showIdeas(ideas) {
+	var list = document.getElementById("ideas");
+	list.textContent = "";
+	ideas.forEach(function(idea) {
+		var li = document.createElement("li");
+		var text = document.createElement("span");
+		text.textContent = idea.text + " (" + idea.wins + ")";
+		var button = document.createElement("button");
+		button.type = "button";
+		button.textContent = "Apply";
+		button.addEventListener("click", function() {
+			if (measuring)
+				return;
+			remember();
+			grid = copyOf(idea.grid);
+			changed();
+			// Its winning shot is ready to be watched; Undo takes the change back
+			solution = idea.shot;
+			document.getElementById("watch").disabled = !solution;
+			say("Applied: " + idea.text.toLowerCase().replace(/\.$/, "") + ". Undo takes it back.");
+		});
+		li.appendChild(text);
+		li.appendChild(button);
+		list.appendChild(li);
+	});
+}
 
 // Replays the shots that the measure found. The game launches them itself,
 // each at the same step as in the measure: a shot that only just wins would

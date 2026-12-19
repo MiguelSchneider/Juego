@@ -206,11 +206,15 @@
 	#ideas li {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 5px;
 		margin-top: 5px;
 		padding: 6px 8px;
 		border-radius: 10px;
 		background: #FFF8D6;
+	}
+	#ideas li.on {
+		background: #FFE08A;
+		box-shadow: 0 0 0 2px #E8452C inset;
 	}
 	#ideas li span {
 		flex: 1;
@@ -435,10 +439,12 @@ function render() {
 	for (var r = 1; r < ROWS; r++) { ctx.moveTo(0, r * TILE + 0.5); ctx.lineTo(300, r * TILE + 0.5); }
 	ctx.stroke();
 
+	// A suggested change that is being looked at is drawn instead of the level
+	var shown = preview ? preview.grid : grid;
 	var launch = null;
 	for (var r = 0; r < ROWS; r++) {
 		for (var c = 0; c < COLS; c++) {
-			var code = grid[r][c];
+			var code = shown[r][c];
 			if (code == -1)
 				launch = [r, c];
 			else if (code != 0) {
@@ -457,6 +463,27 @@ function render() {
 		ctx.translate(launch[1] * TILE, launch[0] * TILE);
 		G.drawTile(ctx, -1);
 		ctx.restore();
+	}
+	if (preview) {
+		// What the change touches: the cells that are different, and what was there
+		for (var r = 0; r < ROWS; r++) {
+			for (var c = 0; c < COLS; c++) {
+				if (shown[r][c] == grid[r][c])
+					continue;
+				ctx.save();
+				ctx.translate(c * TILE, r * TILE);
+				if (shown[r][c] == 0 && grid[r][c] != 0) {
+					ctx.globalAlpha = 0.3;
+					G.drawTile(ctx, grid[r][c]);
+					ctx.globalAlpha = 1;
+				}
+				ctx.strokeStyle = "#E8452C";
+				ctx.lineWidth = 2.5;
+				ctx.setLineDash([5, 3]);
+				ctx.strokeRect(1.5, 1.5, TILE - 3, TILE - 3);
+				ctx.restore();
+			}
+		}
 	}
 }
 
@@ -568,6 +595,7 @@ function note(text, bad) {
 var playTimer = null;
 
 function changed(keepSolution) {
+	preview = null;
 	if (!keepSolution) {
 		solution = null;
 		document.getElementById("watch").disabled = true;
@@ -631,6 +659,7 @@ var stroke = null;
 canvas.addEventListener("pointerdown", function(e) {
 	if (!G || measuring)
 		return;
+	stopPreview();
 	var cell = cellAt(e);
 	if (!cell)
 		return;
@@ -895,6 +924,7 @@ document.getElementById("copy").addEventListener("click", function() {
 // ---- Playing and measuring ----
 
 function play() {
+	stopPreview();
 	clearTimeout(playTimer);
 	if (G && grid && !measuring)
 		G.testLevel(copyOf(grid));
@@ -938,6 +968,7 @@ document.getElementById("measure").addEventListener("click", function() {
 		return;
 	}
 	clearTimeout(playTimer);
+	stopPreview();
 	measuring = true;
 	this.disabled = true;
 	var button = this;
@@ -1062,6 +1093,23 @@ function smallChanges(g) {
 }
 
 var stopSuggesting = false;
+var preview = null;      // the suggestion that is being looked at, not applied
+
+function stopPreview() {
+	if (!preview)
+		return;
+	preview = null;
+	markIdeas();
+	render();
+}
+
+function markIdeas() {
+	[].forEach.call(document.querySelectorAll("#ideas li"), function(li) {
+		var on = preview && li.idea === preview;
+		li.className = on ? "on" : "";
+		li.querySelector(".view").textContent = on ? "Hide" : "View";
+	});
+}
 
 document.getElementById("suggest").addEventListener("click", function() {
 	var button = this;
@@ -1078,6 +1126,7 @@ document.getElementById("suggest").addEventListener("click", function() {
 		return;
 	}
 	clearTimeout(playTimer);
+	stopPreview();
 	measuring = true;
 	stopSuggesting = false;
 	button.textContent = "Stop";
@@ -1181,6 +1230,26 @@ function showIdeas(ideas) {
 		var li = document.createElement("li");
 		var text = document.createElement("span");
 		text.textContent = idea.text + " (" + idea.wins + ")";
+		li.idea = idea;
+		// View: the change on the drawing and its winning shot in the game, without touching the level
+		var view = document.createElement("button");
+		view.type = "button";
+		view.className = "view";
+		view.textContent = "View";
+		view.addEventListener("click", function() {
+			if (measuring)
+				return;
+			if (preview === idea) {
+				stopPreview();
+				play();
+				return;
+			}
+			preview = idea;
+			markIdeas();
+			render();
+			clearTimeout(playTimer);
+			G.testLevel(copyOf(idea.grid), idea.shot);
+		});
 		var button = document.createElement("button");
 		button.type = "button";
 		button.textContent = "Apply";
@@ -1196,6 +1265,7 @@ function showIdeas(ideas) {
 			say("Applied: " + idea.text.toLowerCase().replace(/\.$/, "") + ". Undo takes it back.");
 		});
 		li.appendChild(text);
+		li.appendChild(view);
 		li.appendChild(button);
 		list.appendChild(li);
 	});
@@ -1207,6 +1277,7 @@ function showIdeas(ideas) {
 document.getElementById("watch").addEventListener("click", function() {
 	if (!G || !solution || measuring)
 		return;
+	stopPreview();
 	clearTimeout(playTimer);
 	G.testLevel(copyOf(grid), solution);
 });

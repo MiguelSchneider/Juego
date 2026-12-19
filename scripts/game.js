@@ -3163,6 +3163,7 @@ function runLevel(Next_Level) {
 	stoppedSteps = 0;
 	celebrating = 0;
 	particles = [];
+	stopConfetti();
 	document.getElementById("level").textContent = "Level " + (LEVEL + 1);
 
 	createLevel(Levels[LEVEL]);
@@ -3201,6 +3202,9 @@ const TRAMPOLINE_SINK_STEPS = 32;  // steps it takes to go down
 function wakeAll() {
 	for (var b = world.GetBodyList(); b; b = b.GetNext())
 		b.SetAwake(true);
+	// The confetti lies on the tiles, and one of them may have just gone
+	if (papers.length)
+		markPaperTiles();
 }
 
 // The body of a spent trampoline: only the lower half of its tile
@@ -3477,6 +3481,7 @@ function loop(time) {
 function step() {
 	soundStep++;
 	moveParticles();
+	moveConfetti();
 	touches.length = 0;
 	world.Step(STEP, 10, 10);
 	world.ClearForces();
@@ -3556,10 +3561,13 @@ function step() {
 	stoppedSteps = allStopped ? stoppedSteps + 1 : 0;
 
 	if (celebrating > 0) {
-		// The level is won: a moment of party before the panel
-		celebrating--;
-		if (celebrating == 0)
-			levelPassed();
+		// The level is won: a moment of party before the panel, and the
+		// party goes on behind it (celebrating stays at 1)
+		if (celebrating > 1) {
+			celebrating--;
+			if (celebrating == 1)
+				levelPassed();
+		}
 	} else if (stars == 0) {
 		celebrate();
 	} else if (launchedBalls >= MAX_BALLS && stoppedSteps >= STOPPED_STEPS_TO_FAIL) {
@@ -3703,6 +3711,7 @@ function draw() {
 		}
 		context.restore();
 	}
+	drawConfetti(context);
 	drawParticles(context);
 }
 
@@ -4206,7 +4215,9 @@ var mascots = document.querySelectorAll("canvas.mascot");
 
 function screensFrame(time) {
 	requestFrame.call(window, screensFrame);
-	if (running)
+	// While a level is played nothing here is on screen, except the card of
+	// a level that has been won, which is shown over the game
+	if (running && celebrating != 1)
 		return;
 	var seconds = time / 1000;
 	if (onScreen(heroCanvas)) {
@@ -4331,20 +4342,241 @@ function puff(x, y) {
 	}
 }
 
-// Paper falling from the top over the whole level
+// CONFETTI
+//
+// When a level is won, paper rains from the ceiling of the level and stays:
+// it lands on the floor, the walls, the blocks, the ball, and piles up like
+// snow. It is not Box2D (hundreds of bodies would be too many) but it does
+// collide: the level is seen as a grid of cells of PAPER_CELL pixels, a cell
+// is taken by a static tile (paperSolid, worked out once), by a body that
+// moves (paperMoving, worked out every step) or by a piece that has settled
+// (paperRest). A falling piece that finds the cell under it taken slides to
+// one side if it can, as sand does, and otherwise settles there. A settled
+// piece falls again when what holds it goes away. The paper never moves more
+// than a cell in a step, so one look ahead is enough. Drawing only: nothing
+// here touches the physics of the game.
 const CONFETTI_COLOURS = ["#FF5A5F", "#FFC61A", "#4CC3FF", "#7AD860", "#C77DFF", "#FFFFFF"];
+const PAPER_CELL = 3;
+const PAPER_COLS = Math.ceil(WIDTH / PAPER_CELL);
+const PAPER_ROWS = Math.ceil(HEIGHT / PAPER_CELL);
+const PAPER_MAX = 650;          // pieces
+const PAPER_BURST_STEPS = 60;   // it pours at first...
+const PAPER_RAIN_STEPS = 540;   // ...and goes on falling for 9 seconds
+const PAPER_FALL = 120;         // pixels per second, at most
+
+var papers = [];
+var paperSolid = null;
+var paperMoving = null;
+var paperOwner = [];
+var paperRest = [];
+var paperRain = 0;
+var paperDebt = 0;
+var paperPoint = new b2Vec2(0, 0);
+
+// The cells a body covers
+function markPaperCells(body, cells, owner) {
+	for (var f = body.GetFixtureList(); f; f = f.GetNext()) {
+		var box = f.GetAABB();
+		var c0 = Math.max(0, Math.floor(box.lowerBound.x * SCALE / PAPER_CELL));
+		var c1 = Math.min(PAPER_COLS - 1, Math.floor(box.upperBound.x * SCALE / PAPER_CELL));
+		var r0 = Math.max(0, Math.floor(box.lowerBound.y * SCALE / PAPER_CELL));
+		var r1 = Math.min(PAPER_ROWS - 1, Math.floor(box.upperBound.y * SCALE / PAPER_CELL));
+		for (var r = r0; r <= r1; r++) {
+			for (var c = c0; c <= c1; c++) {
+				paperPoint.x = (c + 0.5) * PAPER_CELL / SCALE;
+				paperPoint.y = (r + 0.5) * PAPER_CELL / SCALE;
+				if (f.TestPoint(paperPoint)) {
+					cells[r * PAPER_COLS + c] = 1;
+					if (owner)
+						owner[r * PAPER_COLS + c] = body;
+				}
+			}
+		}
+	}
+}
+
+function markPaperTiles() {
+	paperSolid = new Uint8Array(PAPER_COLS * PAPER_ROWS);
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		if (b.GetType() == b2Body.b2_staticBody)
+			markPaperCells(b, paperSolid, null);
+	}
+}
 
 function confetti() {
-	for (var i = 0; i < 90; i++) {
-		addParticle({
-			kind : "paper",
-			x : 25 + Math.random() * (WIDTH - 50), y : -10 - Math.random() * 170,
-			vx : (Math.random() - 0.5) * 70, vy : 110 + Math.random() * 110,
-			gravity : 60, life : 200, span : 200,
-			size : 4 + Math.random() * 3,
-			turn : Math.random() * Math.PI * 2, spin : (Math.random() - 0.5) * 0.5,
-			colour : CONFETTI_COLOURS[i % CONFETTI_COLOURS.length]
-		});
+	papers = [];
+	paperRest = [];
+	paperMoving = new Uint8Array(PAPER_COLS * PAPER_ROWS);
+	markPaperTiles();
+	paperRain = PAPER_RAIN_STEPS;
+	paperDebt = 0;
+}
+
+function stopConfetti() {
+	papers = [];
+	paperRest = [];
+	paperRain = 0;
+}
+
+// Is there something in that cell? Outside the level there always is.
+function paperTaken(c, r) {
+	if (c < 0 || r < 0 || c >= PAPER_COLS || r >= PAPER_ROWS)
+		return true;
+	var i = r * PAPER_COLS + c;
+	return paperSolid[i] == 1 || paperMoving[i] == 1 || paperRest[i] !== undefined;
+}
+
+function paperSettle(p, c, r) {
+	// Two pieces can come down in the same cell: the second goes on top
+	while (r > 0 && paperRest[r * PAPER_COLS + c] !== undefined)
+		r--;
+	var i = r * PAPER_COLS + c;
+	var below = i + PAPER_COLS;
+	p.rest = true;
+	p.cell = i;
+	p.x = (c + 0.5) * PAPER_CELL;
+	p.y = (r + 0.5) * PAPER_CELL;
+	p.vx = p.vy = 0;
+	// What it lies on, to hop with it when it is a block that cheers
+	p.on = null;
+	if (r + 1 < PAPER_ROWS) {
+		if (paperMoving[below] == 1)
+			p.on = paperOwner[below];
+		else if (paperRest[below] !== undefined)
+			p.on = paperRest[below].on;
+	}
+	paperRest[i] = p;
+}
+
+// Once per physics step while the party lasts
+function moveConfetti() {
+	if (!paperSolid || (!papers.length && paperRain <= 0))
+		return;
+
+	// Where the things that move are now
+	paperMoving.fill(0);
+	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
+		if (b.GetType() != b2Body.b2_staticBody)
+			markPaperCells(b, paperMoving, paperOwner);
+	}
+
+	// More paper, from just under the ceiling
+	if (paperRain > 0) {
+		paperDebt += PAPER_RAIN_STEPS - paperRain < PAPER_BURST_STEPS ? 3 : 1;
+		paperRain--;
+		while (paperDebt >= 1 && papers.length < PAPER_MAX) {
+			paperDebt--;
+			var c = Math.floor(Math.random() * PAPER_COLS);
+			var r = 0;
+			while (r < PAPER_ROWS && paperSolid[r * PAPER_COLS + c] == 1)
+				r++;
+			// Only under the top wall: not in a column that is all wall
+			if (r == 0 || r > PAPER_ROWS / 3 || paperTaken(c, r))
+				continue;
+			papers.push({
+				x : (c + 0.5) * PAPER_CELL, y : (r + 0.5) * PAPER_CELL,
+				vx : (Math.random() - 0.5) * 60, vy : 30 + Math.random() * 60,
+				size : 4 + Math.random() * 2.5,
+				turn : Math.random() * Math.PI * 2, spin : (Math.random() - 0.5) * 0.5,
+				lie : (Math.random() - 0.5) * 1.2,
+				colour : CONFETTI_COLOURS[papers.length % CONFETTI_COLOURS.length],
+				rest : false, cell : -1, on : null
+			});
+		}
+	}
+
+	for (var i = 0; i < papers.length; i++) {
+		var p = papers[i];
+		var c = Math.floor(p.x / PAPER_CELL);
+		var r = Math.floor(p.y / PAPER_CELL);
+
+		if (p.rest) {
+			var own = p.cell;
+			if (paperMoving[own] == 1) {
+				// Something has moved into it: it is thrown up
+				paperRest[own] = undefined;
+				p.rest = false;
+				var up = r;
+				while (up > 0 && paperTaken(c, up))
+					up--;
+				p.y = (up + 0.5) * PAPER_CELL;
+				p.vy = -40 - Math.random() * 40;
+				p.vx = (Math.random() - 0.5) * 80;
+			} else if (!paperTaken(c, r + 1)) {
+				// What held it has gone
+				paperRest[own] = undefined;
+				p.rest = false;
+			}
+			continue;
+		}
+
+		// Paper flutters: it sways and the air holds it
+		p.turn += p.spin;
+		p.vx = (p.vx + Math.sin(p.turn * 0.7) * 4) * 0.985;
+		p.vy = Math.min(p.vy + 150 * STEP, PAPER_FALL);
+		var nx = p.x + p.vx * STEP;
+		var ny = p.y + p.vy * STEP;
+		var nc = Math.floor(nx / PAPER_CELL);
+		var nr = Math.floor(ny / PAPER_CELL);
+		if (nc == c && nr == r || !paperTaken(nc, nr)) {
+			p.x = nx;
+			p.y = ny;
+		} else if (nr != r && !paperTaken(c, nr)) {
+			// A wall at its side: straight down
+			p.vx *= -0.3;
+			p.y = ny;
+		} else if (nr == r) {
+			// A wall at its side and nothing new below
+			p.vx *= -0.3;
+		} else if (p.vy < 0) {
+			// It hit something above
+			p.vy = 0;
+		} else {
+			// Something under it: it slides down one side, or stays
+			var side = Math.random() < 0.5 ? 1 : -1;
+			if (!paperTaken(c + side, r) && !paperTaken(c + side, r + 1)) {
+				p.x += side * PAPER_CELL;
+				p.y = ny;
+				p.vx = side * 20;
+			} else if (!paperTaken(c - side, r) && !paperTaken(c - side, r + 1)) {
+				p.x -= side * PAPER_CELL;
+				p.y = ny;
+				p.vx = -side * 20;
+			} else {
+				paperSettle(p, c, r);
+			}
+		}
+	}
+}
+
+// How far a block that cheers is off the ground right now (see drawBlock())
+function blockHop(body) {
+	var data = body.GetUserData();
+	if (!data || data.type != "block" || celebrating == 0 || data.ouch > 0)
+		return 0;
+	if (Math.abs(body.GetAngularVelocity()) > 4 || body.GetLinearVelocity().Length() > 2)
+		return 0;
+	return 4.5 * Math.abs(Math.sin((Date.now() + (data.faceOffset || 0)) / 130));
+}
+
+function drawConfetti(ctx) {
+	for (var i = 0; i < papers.length; i++) {
+		var p = papers[i];
+		ctx.save();
+		ctx.fillStyle = p.colour;
+		if (p.rest) {
+			// Lying down, more or less flat
+			ctx.translate(p.x, p.y - (p.on ? blockHop(p.on) : 0));
+			ctx.rotate(p.lie);
+			ctx.fillRect(-p.size / 2, -p.size * 0.22, p.size, p.size * 0.44);
+		} else {
+			// Seen more or less edge-on as it turns
+			ctx.translate(p.x, p.y);
+			ctx.rotate(p.turn);
+			ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(p.turn * 1.7)));
+			ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+		}
+		ctx.restore();
 	}
 }
 
@@ -4982,10 +5214,11 @@ function ratingNow() {
 	return Math.max(1, Math.min(MAX_BALLS, MAX_BALLS - launchedBalls + 1));
 }
 
-// The last star has just been collected. The game goes on for CELEBRATE_STEPS
-// (confetti, the blocks cheer) and then levelPassed() shows the panel. The
-// result is saved now, in case the player leaves for the menu meanwhile.
-const CELEBRATE_STEPS = 105;
+// The last star has just been collected. The game goes on (confetti, the
+// blocks cheer); after CELEBRATE_STEPS levelPassed() shows its card over the
+// game, which keeps running behind it until the player chooses what to do.
+// The result is saved now, in case the player leaves for the menu meanwhile.
+const CELEBRATE_STEPS = 80;
 var celebrating = 0;
 
 function celebrate() {
@@ -4999,9 +5232,7 @@ function celebrate() {
 }
 
 function levelPassed() {
-	stopLoop();
 	cancelDrag();
-	draw();
 
 	// The stars of this attempt
 	fillStars(document.getElementById("rating"), ratingNow());

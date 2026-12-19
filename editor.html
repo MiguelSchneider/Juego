@@ -115,6 +115,25 @@
 		border-bottom-color: #E0B93A;
 		box-shadow: 0 0 0 2px #E0B93A inset;
 	}
+	#ballsRow {
+		align-items: center;
+		font-size: 13px;
+		font-weight: 800;
+	}
+	#ballsRow button {
+		padding: 5px 13px;
+	}
+	#ballsRow button.on {
+		background: #FFF3B0;
+		border-bottom-color: #E0B93A;
+		box-shadow: 0 0 0 2px #E0B93A inset;
+	}
+	#ballsWhy {
+		flex: 1;
+		font-size: 12px;
+		font-weight: 700;
+		color: #3E8A48;
+	}
 	.hint {
 		margin: 10px 0 0;
 		font-size: 12px;
@@ -298,6 +317,12 @@
 	<section id="playBox" class="card">
 		<h2>Play it</h2>
 		<iframe id="game" src="index.html?test" title="The level being edited"></iframe>
+		<div class="row" id="ballsRow">
+			<span>Balls:</span>
+			<button type="button" id="balls3" title="A level that one ball can win">3</button>
+			<button type="button" id="balls4" title="A level that no single shot wins: three stars with the first or second ball">4</button>
+			<span id="ballsWhy"></span>
+		</div>
 		<div class="row">
 			<button type="button" id="play" class="go">Restart</button>
 			<button type="button" id="measure">Measure difficulty</button>
@@ -317,7 +342,7 @@
 			<button type="button" id="import">Import what is pasted</button>
 		</div>
 		<p id="codeNote"></p>
-		<p class="hint">This is the level as it goes in <code>Levels</code>, in <code>scripts/game.js</code>. To edit an existing level, paste its array here (comments and commas do not matter) and press Import.</p>
+		<p class="hint">This is the level as it goes in <code>Levels</code>, in <code>scripts/game.js</code>. The first line says how many balls the level has (see Balls, under the game): it is a comment for whoever adds the level, since a level with 4 also goes in <code>FOUR_BALLS</code>. To edit an existing level, paste its array here and press Import.</p>
 	</section>
 </main>
 
@@ -560,8 +585,10 @@ function showProblems() {
 
 // ---- The code ----
 
+// The number of balls goes with the array, as a comment, so that whoever
+// puts the level in the game knows whether its index goes in FOUR_BALLS
 function toCode(g) {
-	return "\t\t[\n" + g.map(function(row) {
+	return "\t\t// " + balls() + " balls\n\t\t[\n" + g.map(function(row) {
 		return "\t\t [" + row.join(", ") + "]";
 	}).join(", \n") + "\n\t\t],";
 }
@@ -603,10 +630,12 @@ function changed(keepSolution) {
 	render();
 	showProblems();
 	showCurrent();
+	showBallChoice();
 	document.getElementById("ideas").textContent = "";
 	codeBox.value = toCode(grid);
 	try {
 		localStorage.setItem("editorLevel", JSON.stringify(grid));
+		localStorage.setItem("editorBalls", String(balls()));
 	} catch (err) {}
 	// The game follows what is drawn, a moment after the last change
 	clearTimeout(playTimer);
@@ -614,7 +643,7 @@ function changed(keepSolution) {
 }
 
 function remember() {
-	undoStack.push(JSON.stringify({ grid : grid, current : current }));
+	undoStack.push(JSON.stringify({ grid : grid, current : current, four : fourBalls }));
 	if (undoStack.length > 200)
 		undoStack.shift();
 }
@@ -788,6 +817,8 @@ document.getElementById("undo").addEventListener("click", function() {
 	var before = JSON.parse(undoStack.pop());
 	grid = before.grid;
 	current = before.current;
+	fourBalls = !!before.four;
+	ballsWhy = "";
 	changed();
 });
 
@@ -796,6 +827,7 @@ document.getElementById("clear").addEventListener("click", function() {
 		remember();
 		current = null;
 		fourBalls = false;
+		ballsWhy = "";
 		grid = emptyLevel();
 		changed();
 	}
@@ -806,9 +838,28 @@ document.getElementById("clear").addEventListener("click", function() {
 // game, and of any other after measuring it.
 var fourBalls = false;
 
+var ballsWhy = "";      // where the number came from, said next to the buttons
+
 function balls() {
 	return fourBalls ? 4 : 3;
 }
+
+function showBallChoice() {
+	document.getElementById("balls3").className = fourBalls ? "" : "on";
+	document.getElementById("balls4").className = fourBalls ? "on" : "";
+	document.getElementById("ballsWhy").textContent = ballsWhy;
+}
+
+function chooseBalls(four) {
+	if (measuring || fourBalls == four)
+		return;
+	remember();
+	fourBalls = four;
+	ballsWhy = "chosen by hand";
+	changed(true);
+}
+document.getElementById("balls3").addEventListener("click", function() { chooseBalls(false); });
+document.getElementById("balls4").addEventListener("click", function() { chooseBalls(true); });
 
 // Which level of the game is on the table (null: one that is not in the game).
 // The list says it, and the arrows at its sides go to the one before or after.
@@ -852,6 +903,7 @@ function loadLevel(i) {
 	remember();
 	current = i;
 	fourBalls = G.ballsFor(i) > 3;
+	ballsWhy = "as in the game";
 	grid = copyOf(levels[i]);
 	changed();
 	note(levelName(i) + " loaded.");
@@ -906,7 +958,10 @@ function importCode() {
 	for (var i = 0; i < levels.length; i++)
 		if (JSON.stringify(levels[i]) == JSON.stringify(g))
 			current = i;
-	fourBalls = current !== null && G.ballsFor(current) > 3;
+	// The balls: what the pasted text says, or else what the game has for that level
+	var said = codeBox.value.match(/\/\/\s*([34]) balls/);
+	fourBalls = said ? said[1] == "4" : current !== null && G.ballsFor(current) > 3;
+	ballsWhy = said ? "as pasted" : "";
 	grid = g;
 	changed();
 	note("Level imported.");
@@ -1035,6 +1090,9 @@ document.getElementById("measure").addEventListener("click", function() {
 			return;
 		}
 		fourBalls = wins == 0;
+		ballsWhy = "as measured";
+		showBallChoice();
+		codeBox.value = toCode(grid);
 		if (wins > 0) {
 			finish("<b>" + wins + " of 216</b> single shots win: <b>" + verdict(wins) + "</b>. For comparison, the levels of the game go from more than 100 (the first ones) to 1 or none (the last of each world).");
 			return;
@@ -1072,7 +1130,7 @@ document.getElementById("measure").addEventListener("click", function() {
 			return;
 		}
 		if (pairWins > 0)
-			finish("No single shot wins. With two balls, <b>" + pairWins + " of " + pairs + "</b> pairs tried win: <b>" + (pairWins >= 60 ? "hard" : "very hard") + "</b>. It needs at least two balls, so in the game it gets a fourth one (its index goes in FOUR_BALLS, in scripts/game.js), and so it does here from now on.");
+			finish("No single shot wins. With two balls, <b>" + pairWins + " of " + pairs + "</b> pairs tried win: <b>" + (pairWins >= 60 ? "hard" : "very hard") + "</b>. It needs at least two balls, so in the game it gets a fourth one and so it does here from now on (see Balls, above; the code says it too).");
 		else
 			finish("<b>No win found</b> with one ball or with the " + pairs + " pairs tried (three balls are not tried). It is probably too hard, or impossible.");
 	}
@@ -1339,7 +1397,8 @@ frame.addEventListener("load", function() {
 			var index = localStorage.getItem("editorLevelIndex");
 			if (index !== null && index !== "" && +index < levels.length)
 				current = +index;
-			fourBalls = current !== null && G.ballsFor(current) > 3;
+			var kept = localStorage.getItem("editorBalls");
+			fourBalls = kept ? kept == "4" : current !== null && G.ballsFor(current) > 3;
 		}
 	} catch (err) {}
 	grid = grid || emptyLevel();

@@ -2917,7 +2917,17 @@ function createLevel(level) {
 
 				var fixture = new b2FixtureDef;
 				fixture.shape = new b2PolygonShape;
-				fixture.shape.SetAsBox(.5, .5);
+				if (gameObject.type == "star") {
+					// A little smaller than its tile and with the corners cut
+					// off: a full square falling along a wall caught on the
+					// joint between two wall tiles and stayed in the air
+					var h = 0.47, c = 0.1;
+					fixture.shape.SetAsArray([
+						new b2Vec2(-h + c, -h), new b2Vec2(h - c, -h), new b2Vec2(h, -h + c), new b2Vec2(h, h - c),
+						new b2Vec2(h - c, h), new b2Vec2(-h + c, h), new b2Vec2(-h, h - c), new b2Vec2(-h, -h + c)
+					], 8);
+				} else
+					fixture.shape.SetAsBox(.5, .5);
 				fixture.density = gameObject.density;
 				fixture.friction = gameObject.friction;
 				fixture.restitution = gameObject.restitution;

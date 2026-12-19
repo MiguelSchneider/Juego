@@ -42,7 +42,7 @@ const MAX_BALLS = 3;
 // editor.html) get one ball more, so that three stars can still be won: the
 // rating is then counted from the second ball. Indexes, like everything else.
 // An idea of the owner's son.
-const FOUR_BALLS = [8, 9, 13, 16, 23, 24, 38, 39, 54, 56, 57, 58, 62, 69, 74, 75, 76, 79, 80, 81];
+const FOUR_BALLS = [8, 9, 16, 23, 24, 38, 39, 54, 56, 57, 58, 62, 69, 74, 75, 76, 79, 80, 81];
 var levelBalls = MAX_BALLS;   // the balls of the level being played
 var testBalls = MAX_BALLS;    // the balls of a level played from the editor
 
@@ -380,7 +380,7 @@ const Levels = new Array (
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
-		 [1, 0, 0, -1, 0, 0, 0, 0, 0, 1], 
+		 [1, 0, 0, 0, -1, 0, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], 
 		 [1, 0, 0, 0, 0, 0, 2, 0, 0, 1], 

@@ -69,6 +69,17 @@
 		border-bottom-color: #23701F;
 		color: #FFFFFF;
 	}
+	#levelNav {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+	#levelNav button {
+		padding: 7px 11px;
+	}
+	#load {
+		min-width: 210px;
+	}
 	button:disabled {
 		opacity: 0.45;
 		cursor: default;
@@ -233,7 +244,11 @@
 
 <header>
 	<h1>Bouncer · Level editor</h1>
-	<select id="load" aria-label="Load a level of the game"><option value="">Load a level of the game…</option></select>
+	<div id="levelNav">
+		<button type="button" id="prev" aria-label="Previous level" title="Previous level (Page Up)">&#9664;</button>
+		<select id="load" aria-label="Level of the game being edited"><option value="">New level (not in the game)</option></select>
+		<button type="button" id="next" aria-label="Next level" title="Next level (Page Down)">&#9654;</button>
+	</div>
 	<button type="button" id="undo">Undo</button>
 	<button type="button" id="clear">New</button>
 </header>
@@ -532,6 +547,7 @@ function changed(keepSolution) {
 	}
 	render();
 	showProblems();
+	showCurrent();
 	codeBox.value = toCode(grid);
 	try {
 		localStorage.setItem("editorLevel", JSON.stringify(grid));
@@ -542,7 +558,7 @@ function changed(keepSolution) {
 }
 
 function remember() {
-	undoStack.push(JSON.stringify(grid));
+	undoStack.push(JSON.stringify({ grid : grid, current : current }));
 	if (undoStack.length > 200)
 		undoStack.shift();
 }
@@ -712,21 +728,89 @@ function buildPalette() {
 document.getElementById("undo").addEventListener("click", function() {
 	if (!undoStack.length || measuring)
 		return;
-	grid = JSON.parse(undoStack.pop());
+	var before = JSON.parse(undoStack.pop());
+	grid = before.grid;
+	current = before.current;
 	changed();
 });
 
 document.getElementById("clear").addEventListener("click", function() {
-	if (!measuring)
-		setGrid(emptyLevel());
+	if (!measuring) {
+		remember();
+		current = null;
+		grid = emptyLevel();
+		changed();
+	}
 });
 
+// Which level of the game is on the table (null: one that is not in the game).
+// The list says it, and the arrows at its sides go to the one before or after.
+var current = null;
+
+function levelName(i) {
+	var name = "Level " + (i + 1);
+	try {
+		name += " \u00B7 " + G.worldName(i);
+	} catch (err) {}
+	return name;
+}
+
+function showCurrent() {
+	var select = document.getElementById("load");
+	if (!G)
+		return;
+	var levels = G.gameLevels();
+	for (var i = 0; i < levels.length; i++)
+		select.options[i + 1].textContent = levelName(i);
+	if (current !== null && current < levels.length) {
+		// Changed since it was loaded: the code has to be pasted in the game again
+		if (JSON.stringify(grid) != JSON.stringify(levels[current]))
+			select.options[current + 1].textContent = levelName(current) + " (edited)";
+		select.value = String(current);
+	} else
+		select.value = "";
+	document.getElementById("prev").disabled = current !== null && current <= 0;
+	document.getElementById("next").disabled = current !== null && current >= levels.length - 1;
+	try {
+		localStorage.setItem("editorLevelIndex", current === null ? "" : String(current));
+	} catch (err) {}
+}
+
+function loadLevel(i) {
+	if (!G || measuring)
+		return;
+	var levels = G.gameLevels();
+	if (i < 0 || i >= levels.length)
+		return;
+	remember();
+	current = i;
+	grid = copyOf(levels[i]);
+	changed();
+	note(levelName(i) + " loaded.");
+}
+
+function stepLevel(by) {
+	if (!G)
+		return;
+	// From a level that is not in the game: forward to the first, back to the last
+	if (current === null)
+		loadLevel(by > 0 ? 0 : G.gameLevels().length - 1);
+	else
+		loadLevel(current + by);
+}
+
 document.getElementById("load").addEventListener("change", function() {
-	if (this.value !== "" && G && !measuring) {
-		setGrid(copyOf(G.gameLevels()[+this.value]));
-		note("Level " + (+this.value + 1) + " of the game loaded.");
-	}
-	this.value = "";
+	if (this.value !== "")
+		loadLevel(+this.value);
+	showCurrent();
+});
+document.getElementById("prev").addEventListener("click", function() { stepLevel(-1); });
+document.getElementById("next").addEventListener("click", function() { stepLevel(1); });
+document.addEventListener("keydown", function(e) {
+	if (e.target == codeBox || (e.key != "PageUp" && e.key != "PageDown"))
+		return;
+	e.preventDefault();
+	stepLevel(e.key == "PageUp" ? -1 : 1);
 });
 
 document.getElementById("import").addEventListener("click", importCode);
@@ -747,7 +831,15 @@ function importCode() {
 		note(g, true);
 		return;
 	}
-	setGrid(g);
+	// A pasted level is the one of the game it is equal to, if any
+	remember();
+	current = null;
+	var levels = G.gameLevels();
+	for (var i = 0; i < levels.length; i++)
+		if (JSON.stringify(levels[i]) == JSON.stringify(g))
+			current = i;
+	grid = g;
+	changed();
 	note("Level imported.");
 }
 
@@ -925,8 +1017,12 @@ frame.addEventListener("load", function() {
 	}
 	try {
 		var saved = JSON.parse(localStorage.getItem("editorLevel"));
-		if (saved && saved.length == ROWS && saved[0].length == COLS)
+		if (saved && saved.length == ROWS && saved[0].length == COLS) {
 			grid = saved;
+			var index = localStorage.getItem("editorLevelIndex");
+			if (index !== null && index !== "" && +index < levels.length)
+				current = +index;
+		}
 	} catch (err) {}
 	grid = grid || emptyLevel();
 	buildPalette();

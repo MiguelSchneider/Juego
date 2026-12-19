@@ -3183,6 +3183,11 @@ var testing = null;
 var simulating = false;
 var autoShots = null;   // shots that the game launches by itself, see step()
 
+// The name of the world of a level, for the editor's list
+function worldName(level) {
+	return Worlds[worldOf(level)].name;
+}
+
 function gameLevels() {
 	return Levels;
 }

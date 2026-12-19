@@ -119,7 +119,7 @@ The speaker button (`.soundButton`, an inline SVG that appears twice in `index.h
 
 ## Pictures of the README
 
-`docs/` holds the pictures of `README.md` and is not part of the game (it is not in the offline lists). The four screenshots are 375×812 captures of the game. `how-to-play.png` and `gameplay.png` are animated PNGs (GitHub has no problem with them): the first is `drawHero()` drawn frame by frame, the second a real winning shot on one of the first levels (recorded before the levels were arranged in worlds). They were recorded in the browser, frame by frame, and joined by a small script; they have to be recorded again if the look of the game changes.
+`docs/` holds the pictures of `README.md` and is not part of the game (it is not in the offline lists). The six screenshots (`start`, `levels`, `level`, `passed`, `worlds-5-6`, `worlds-7-8`) are 375×812 captures of the game. The others are animated PNGs (GitHub has no problem with them): `how-to-play.png` is `drawHero()` drawn frame by frame, and `gameplay.png` (level 12), `ice.png` (level 37), `bomb.png` (level 42) and `portal.png` (level 68) are real winning shots, played with the launch velocities of `tools/solutions.json`. They were recorded in the browser frame by frame, at 20 frames a second with the clock of the game slowed to match, each frame holding only the pixels that changed, and joined by a small script; the clouds were kept still and the confetti cut short because both make the files much bigger. They have to be recorded again if the look of the game or those levels change.
 
 ## Leftovers to be aware of
 

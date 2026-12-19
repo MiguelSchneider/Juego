@@ -22,18 +22,33 @@ It is made for a mobile phone held upright. Open the link in your phone's browse
 
 | Start | Choose a level | Aim and shoot | Level passed |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/start.png" width="190" alt="Start screen with the instructions"> | <img src="docs/levels.png" width="190" alt="Grid of the 20 levels with the stars won in each"> | <img src="docs/level.png" width="190" alt="A level with a tower of blocks while a shot is being aimed"> | <img src="docs/passed.png" width="190" alt="Well done card with three stars"> |
+| <img src="docs/start.png" width="190" alt="Start screen: a little film of how to play, the three instructions and the Play button"> | <img src="docs/levels.png" width="190" alt="The first page of levels: a card for the Meadow and another for Block Hills, each with a picture of the world and its ten levels with the stars won"> | <img src="docs/level.png" width="190" alt="A level with jelly blocks looking scared at the ball while a shot is being aimed"> | <img src="docs/passed.png" width="190" alt="Well done card with three stars"> |
 
-A whole shot, from pulling back to the last star:
+A whole shot, from pulling back to the last star. Watch the blocks while the shot is aimed:
 
 <p align="center">
-  <img src="docs/gameplay.png" width="300" alt="A level being played: the shot is aimed, Gota is launched, bounces and collects the stars">
+  <img src="docs/gameplay.png" width="300" alt="A level being played: the shot is aimed while the blocks watch in fear, Gota is launched, bounces off the walls and collects the star">
 </p>
 
 - **Gota** stretches when it flies, squashes when it bounces and smiles when it gets a star.
-- **The orange blocks** are made of jelly: they watch the ball, scream when they fall and wobble when they are hit.
-- **80 levels in 8 worlds**, with walls that bounce, grass that does not, and stars that fall if you knock away what holds them. The later ones add trampolines that throw Gota high into the air, ice that breaks at the first knock, spikes that burst it, bombs that blow everything around them away and portals that take it from one place to another.
+- **The orange blocks** are made of jelly. They follow the ball with their eyes while you aim, more and more afraid the harder you pull; they scream when they fall, wobble when they are hit and cheer when you win.
+- **80 levels in 8 worlds**, with walls that bounce, grass that does not, and stars that fall if you knock away what holds them. Each world brings a new piece: blocks, trampolines, ice, bombs, spikes and portals.
+- Stars that glow and twinkle, a trail behind a fast ball, sparks and confetti.
 - Sound effects and music, with a button to switch them off.
+
+## The worlds
+
+The levels are chosen from a menu of four pages, two worlds on each. Swipe sideways to turn the page (or use the arrows). Every world has its own sky and hills, in the menu and in its levels.
+
+| Worlds 1 and 2 | Worlds 5 and 6 | Worlds 7 and 8 |
+|:---:|:---:|:---:|
+| <img src="docs/levels.png" width="220" alt="Menu page with the Meadow and Block Hills"> | <img src="docs/worlds-5-6.png" width="220" alt="Menu page with Boom Canyon, whose picture shows a bomb, and Thorn Woods, with a block of spikes"> | <img src="docs/worlds-7-8.png" width="220" alt="Menu page with Portal Night, whose picture shows a portal, and Grand Tour, with a block, a bomb and a portal"> |
+
+Some of the pieces at work:
+
+| Ice | Bombs | Portals |
+|:---:|:---:|:---:|
+| <img src="docs/ice.png" width="240" alt="The ball breaks the ice that closes a box and takes the star inside"> | <img src="docs/bomb.png" width="240" alt="The ball sets off a row of bombs that blow a pile of blocks away from a star"> | <img src="docs/portal.png" width="240" alt="The ball goes into a portal, comes out of the other and collects two stars at night"> |
 
 ## How to play
 
@@ -44,7 +59,7 @@ A whole shot, from pulling back to the last star:
 - You have three balls per level. The fewer you use, the better the rating: three stars with the first ball, two with the second, one with the third.
 - The level is lost when the three balls have been launched, everything has stopped moving and stars remain. Use the restart button at the top to try again, or the menu button to choose another level.
 
-There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens when you have enough stars from the worlds before it (12 for each of them), so it pays to go back and win a level with fewer balls. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
+There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens when you have enough stars from the worlds before it (12 for each of them), so it pays to go back and win a level with fewer balls. The best rating of each level is the one that counts: playing it again and doing worse does not lose stars. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
 
 | World | New piece |
 |---|---|
@@ -103,6 +118,6 @@ Plain JavaScript and an HTML canvas, with [Box2dWeb](https://github.com/hecht-so
 | `8` | bomb (explodes when a ball touches it) |
 | `9` | portal (two per level, or none) |
 
-While the levels are being developed, every level can be opened from the menu (`unlockAllLevels` at the top of `scripts/game.js`). Set it to `false` to require each level to be passed before the next one can be played.
+While the levels are being developed, every level can be opened from the menu (`unlockAllLevels` at the top of `scripts/game.js`). Set it to `false` so that worlds and levels have to be earned; meanwhile, opening the game with `?locked` at the end of the address plays with the locks on.
 
 A service worker (`sw.js`) stores the files for offline play.

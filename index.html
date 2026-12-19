@@ -306,19 +306,118 @@
 		stroke-linejoin: round;
 		paint-order: stroke;
 	}
+	/* The page of levels: a card for each world, sharing the height */
 	#menu {
 		flex: 1;
 		min-height: 0;
 		width: 100%;
 		box-sizing: border-box;
-		padding: 4px 2px 12px;
+		padding: 4px 2px 6px;
 		overflow-y: auto;
 		-webkit-overflow-scrolling: touch;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	#menu.fromRight {
+		animation: fromRight 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+	}
+	#menu.fromLeft {
+		animation: fromLeft 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+	}
+	#menu.fromRight .levelTile, #menu.fromLeft .levelTile {
+		animation: none;
+	}
+	@keyframes fromRight {
+		from { transform: translateX(70px); opacity: 0; }
+		to { transform: translateX(0); opacity: 1; }
+	}
+	@keyframes fromLeft {
+		from { transform: translateX(-70px); opacity: 0; }
+		to { transform: translateX(0); opacity: 1; }
+	}
+	.worldCard {
+		flex: 1 1 0;
+		min-height: min-content;
+		display: flex;
+		flex-direction: column;
+		border-radius: 22px;
+		overflow: hidden;
+		background: rgba(255, 255, 255, 0.55);
+		box-shadow: 0 5px 0 rgba(31, 77, 43, 0.13), 0 10px 22px rgba(31, 77, 43, 0.12);
+	}
+	.worldBanner {
+		position: relative;
+		flex: 1 1 0;
+		min-height: 66px;
+		max-height: 190px;
+	}
+	.worldScene {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.worldCard.closed .worldScene {
+		-webkit-filter: grayscale(0.75);
+		filter: grayscale(0.75);
+		opacity: 0.75;
+	}
+	.worldLabel {
+		position: absolute;
+		top: 9px;
+		left: 9px;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 5px;
+		font-family: var(--ui);
+	}
+	.worldName {
+		padding: 4px 11px 5px;
+		border-radius: 13px;
+		color: #FFFFFF;
+		font-size: 15px;
+		font-weight: 900;
+		line-height: 1.2;
+		text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+		box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
+	}
+	.worldCard.closed .worldName {
+		-webkit-filter: saturate(0.5);
+		filter: saturate(0.5);
+	}
+	.worldState {
+		padding: 3px 9px;
+		border-radius: 11px;
+		background: rgba(255, 255, 255, 0.86);
+		color: var(--ink);
+		font-size: 12px;
+		font-weight: 800;
+		white-space: nowrap;
+	}
+	.worldState svg {
+		width: 1em;
+		height: 1em;
+		vertical-align: -0.12em;
+	}
+	.worldState .lock {
+		fill: var(--ink);
+	}
+	.worldTiles {
+		flex: none;
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
-		grid-auto-rows: min-content;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 		gap: 8px;
-		align-content: start;
+		padding: 10px;
+	}
+	/* Short screens: everything a little tighter, so a page still fits */
+	@media (max-height: 600px) {
+		#menu { gap: 8px; }
+		.worldBanner { min-height: 58px; }
+		.worldLabel { top: 5px; left: 6px; gap: 3px; }
+		.worldTiles { gap: 6px; padding: 8px; }
 	}
 	.levelTile {
 		-webkit-appearance: none;
@@ -337,49 +436,6 @@
 	@keyframes popIn {
 		from { transform: scale(0.5); }
 		to { transform: scale(1); }
-	}
-	.worldTitle {
-		grid-column: 1 / -1;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-		margin-top: 4px;
-		padding: 7px 12px;
-		border-radius: 14px;
-		color: #FFFFFF;
-		font-family: var(--ui);
-		text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
-	}
-	.worldTitle.closed {
-		filter: saturate(0.45);
-		opacity: 0.8;
-	}
-	.worldName b {
-		display: block;
-		font-size: 15px;
-		font-weight: 900;
-		line-height: 1.2;
-	}
-	.worldName small {
-		display: block;
-		font-size: 12px;
-		font-weight: 700;
-		opacity: 0.9;
-	}
-	.worldState {
-		flex: none;
-		font-size: 14px;
-		font-weight: 900;
-		white-space: nowrap;
-	}
-	.worldState svg {
-		width: 1em;
-		height: 1em;
-		vertical-align: -0.12em;
-	}
-	.worldState .lock {
-		fill: #FFFFFF;
 	}
 	#pager {
 		flex: none;

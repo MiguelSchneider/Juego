@@ -2710,17 +2710,30 @@ function initMenu(page) {
 	while (grid.firstChild)
 		grid.removeChild(grid.firstChild);
 	grid.scrollTop = 0;
+	grid.classList.remove('fromLeft', 'fromRight');
+	grid.style.transition = grid.style.transform = grid.style.opacity = '';
+	worldScenes = [];
 
 	var total = 0;
 	for (var i = 0; i < Levels.length; i++)
 		total += getScore(i);
 
+	// One card for each world of the page: a picture of the world on top,
+	// its levels under it. The cards share the height of the screen.
+	var tiles = null;
 	var last = Math.min(Levels.length, (menuPage + 1) * PAGE_SIZE);
 	for (var i = menuPage * PAGE_SIZE; i < last; i++) {
 		var score = getScore(i);
 
-		if (i % WORLD_SIZE == 0)
-			grid.appendChild(worldHeading(worldOf(i)));
+		if (i % WORLD_SIZE == 0 || !tiles) {
+			var card = document.createElement('div');
+			card.className = worldUnlocked(worldOf(i)) ? "worldCard" : "worldCard closed";
+			card.appendChild(worldHeading(worldOf(i)));
+			tiles = document.createElement('div');
+			tiles.className = "worldTiles";
+			card.appendChild(tiles);
+			grid.appendChild(card);
+		}
 
 		var tile = document.createElement('button');
 		tile.type = "button";
@@ -2741,6 +2754,9 @@ function initMenu(page) {
 			(function (i) {
 				tile.addEventListener('click', function(event) {
 					event.preventDefault();
+					// The finger that has just turned the page is not choosing a level
+					if (Date.now() - swipedAt < 400)
+						return;
 					runLevel(i);
 				}, false);
 			}(i));
@@ -2753,7 +2769,7 @@ function initMenu(page) {
 		}
 		tile.appendChild(number);
 		tile.appendChild(stars);
-		grid.appendChild(tile);
+		tiles.appendChild(tile);
 	}
 
 	var progress = document.getElementById("progress");
@@ -2767,21 +2783,27 @@ function initMenu(page) {
 	playMusic();
 }
 
-// The title of a world in the menu: its name, what it brings and either the
-// stars won in it or, while it is closed, the stars still missing to open it
+// The top of a world's card in the menu: a little picture of the world
+// (drawWorldScene(), animated by screensFrame()), its name, what it brings
+// and either the stars won in it or, while it is closed, the stars still
+// missing to open it
 function worldHeading(world) {
 	var heading = document.createElement('div');
-	heading.className = "worldTitle";
-	heading.style.background = Worlds[world].colour;
+	heading.className = "worldBanner";
 
-	var name = document.createElement('span');
+	var scene = document.createElement('canvas');
+	scene.className = "worldScene";
+	scene.setAttribute("data-world", world);
+	scene.setAttribute("aria-hidden", "true");
+	heading.appendChild(scene);
+	worldScenes.push(scene);
+
+	var label = document.createElement('div');
+	label.className = "worldLabel";
+	var name = document.createElement('b');
 	name.className = "worldName";
-	var title = document.createElement('b');
-	title.textContent = "World " + (world + 1) + " · " + Worlds[world].name;
-	var adds = document.createElement('small');
-	adds.textContent = Worlds[world].adds;
-	name.appendChild(title);
-	name.appendChild(adds);
+	name.style.background = Worlds[world].colour;
+	name.textContent = "World " + (world + 1) + " \u00B7 " + Worlds[world].name;
 
 	var state = document.createElement('span');
 	state.className = "worldState";
@@ -2791,16 +2813,128 @@ function worldHeading(world) {
 		for (var i = from; i < from + WORLD_SIZE && i < Levels.length; i++)
 			won += getScore(i);
 		state.appendChild(svgIcon(STAR_PATH, "0 0 24 24", "star on"));
-		state.appendChild(document.createTextNode(" " + won + "/" + (WORLD_SIZE * MAX_BALLS)));
+		state.appendChild(document.createTextNode(" " + won + "/" + (WORLD_SIZE * MAX_BALLS) + " \u00B7 " + Worlds[world].adds));
 	} else {
-		heading.classList.add('closed');
 		state.appendChild(svgIcon(LOCK_PATH, "0 0 24 29", "lock"));
 		state.appendChild(document.createTextNode(" " + (starsNeeded(world) - starsBefore(world)) + " more "));
 		state.appendChild(svgIcon(STAR_PATH, "0 0 24 24", "star on"));
+		state.appendChild(document.createTextNode(" to open"));
 	}
-	heading.appendChild(name);
-	heading.appendChild(state);
+	label.appendChild(name);
+	label.appendChild(state);
+	heading.appendChild(label);
 	return heading;
+}
+
+// The picture of a world: its sky, sun, clouds and hills, and the piece it
+// brings, big, on the right. It is drawn every frame because the clouds
+// drift and the pieces are alive. The canvas takes the size the page gives it.
+var worldScenes = [];
+const WORLD_PIECES = [["star"], ["block"], ["trampoline"], ["ice"], ["bomb"], ["spikes"], ["portal"], ["block", "bomb", "portal"]];
+const stillBody = {
+	GetPosition : function() { return { x : 0, y : 0 }; },
+	GetAngle : function() { return 0; },
+	GetAngularVelocity : function() { return 0; },
+	GetLinearVelocity : function() { return { x : 0, y : 0, Length : function() { return 0; } }; }
+};
+
+function drawPiece(ctx, piece, seconds) {
+	if (piece == "star") {
+		ctx.translate(0, -3 + 2 * Math.sin(seconds * 2.2));
+		ctx.rotate(0.12 * Math.sin(seconds * 1.6));
+		drawStar(ctx);
+	} else if (piece == "block") {
+		// drawBlock() draws on the canvas of the game
+		var keep = context;
+		context = ctx;
+		drawBlock(stillBody, {}, null, null);
+		context = keep;
+	} else if (piece == "trampoline") {
+		drawTrampoline(ctx, 2.5 * Math.max(0, Math.sin(seconds * 2.4)) * Math.cos(seconds * 14), 0);
+	} else if (piece == "ice") {
+		drawIce(ctx);
+	} else if (piece == "bomb") {
+		drawBomb(ctx, false);
+	} else if (piece == "spikes") {
+		ctx.translate(-15, -15);
+		drawSpikeTile(ctx);
+	} else if (piece == "portal") {
+		var keepPortals = portals;
+		portals = [{ x : 0, y : 0 }];
+		drawPortals(ctx);
+		portals = keepPortals;
+	}
+}
+
+function drawWorldScene(canvas, seconds) {
+	var w = canvas.clientWidth;
+	var h = canvas.clientHeight;
+	if (!w || !h)
+		return;
+	var ratio = Math.min(3, window.devicePixelRatio || 1);
+	if (canvas.width != Math.round(w * ratio) || canvas.height != Math.round(h * ratio)) {
+		canvas.width = Math.round(w * ratio);
+		canvas.height = Math.round(h * ratio);
+	}
+	var world = +canvas.getAttribute("data-world");
+	var theme = Worlds[world];
+	var ctx = canvas.getContext("2d");
+	ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+	var sky = ctx.createLinearGradient(0, 0, 0, h);
+	sky.addColorStop(0, theme.sky[0]);
+	sky.addColorStop(0.55, theme.sky[1]);
+	sky.addColorStop(1, theme.sky[2]);
+	ctx.fillStyle = sky;
+	ctx.fillRect(0, 0, w, h);
+
+	var sunX = w * (world % 2 ? 0.46 : 0.6);
+	var sunY = h * 0.34;
+	var sun = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, h * 0.85);
+	sun.addColorStop(0, "rgba(255, 255, 235, 0.95)");
+	sun.addColorStop(0.22, "rgba(255, 252, 215, 0.6)");
+	sun.addColorStop(1, "rgba(255, 252, 215, 0)");
+	ctx.fillStyle = sun;
+	ctx.fillRect(0, 0, w, h);
+
+	ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+	for (var i = 0; i < 2; i++) {
+		var x = (i * 170 + world * 53 + seconds * (4 + i * 2.5)) % (w + 120) - 60;
+		drawCloud(ctx, x, h * (0.3 + i * 0.2), 0.75 - i * 0.2);
+	}
+
+	var bases = [0.64, 0.8, 0.93];
+	for (var i = 0; i < 3; i++) {
+		ctx.fillStyle = theme.hills[i];
+		ctx.beginPath();
+		ctx.moveTo(0, h);
+		for (var x = 0; x <= w + 6; x += 6) {
+			var phase = world * 1.7 + i * 2.1;
+			ctx.lineTo(x, h * bases[i] - h * (0.09 - i * 0.02) * (0.6 * Math.sin(x * 0.021 + phase) + 0.4 * Math.sin(x * 0.047 + phase * 2.3)));
+		}
+		ctx.lineTo(w, h);
+		ctx.closePath();
+		ctx.fill();
+	}
+
+	// The pieces, standing on the hills with a little shadow
+	var pieces = WORLD_PIECES[world] || [];
+	var size = Math.max(1, Math.min(2.3, (h - 18) / 36)) * (pieces.length > 1 ? 0.72 : 1);
+	var step = 36 * size;
+	for (var i = 0; i < pieces.length; i++) {
+		var px = w - 16 - 15 * size - (pieces.length - 1 - i) * step;
+		var py = h - 10 - 15 * size;
+		ctx.fillStyle = "rgba(0, 0, 0, 0.13)";
+		ctx.beginPath();
+		ctx.ellipse(px, py + 15 * size, 15 * size, 3 * size, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.save();
+		ctx.translate(px, py);
+		ctx.scale(size, size);
+		drawPiece(ctx, pieces[i], seconds + i);
+		ctx.restore();
+		ctx.globalAlpha = 1;
+	}
 }
 
 // Previous and next page, and a dot for each page
@@ -2820,7 +2954,7 @@ function showPager(pages) {
 		else
 			b.addEventListener('click', function(event) {
 				event.preventDefault();
-				initMenu(page);
+				turnPage(page);
 			}, false);
 		return b;
 	}
@@ -2830,6 +2964,79 @@ function showPager(pages) {
 		pager.appendChild(button("Page " + (p + 1), "", p, p == menuPage ? "pageDot here" : "pageDot"));
 	pager.appendChild(button("Next page", "\u203A", menuPage + 1, "pageArrow"));
 }
+// Another page of the menu, coming in from the side it is on
+function turnPage(page) {
+	var pages = Math.ceil(Levels.length / PAGE_SIZE);
+	if (page < 0 || page >= pages || page == menuPage)
+		return;
+	var forward = page > menuPage;
+	initMenu(page);
+	var grid = document.getElementById("menu");
+	void grid.offsetWidth;   // so the animation starts again
+	grid.classList.add(forward ? 'fromRight' : 'fromLeft');
+}
+
+// The pages are also turned with a finger (or the arrow keys). The page
+// follows the finger sideways; let go after SWIPE_DISTANCE and it turns,
+// before that it comes back. A drag that starts up or down is left to the
+// list, which scrolls on the few screens too short for a whole page.
+const SWIPE_START = 10;
+const SWIPE_DISTANCE = 50;
+var swipe = null;
+var swipedAt = 0;
+
+function swipeStart(e) {
+	swipe = null;
+	if (e.touches.length != 1)
+		return;
+	swipe = { x : e.touches[0].clientX, y : e.touches[0].clientY, dx : 0, sideways : false };
+}
+
+function swipeMove(e) {
+	if (!swipe)
+		return;
+	var dx = e.touches[0].clientX - swipe.x;
+	var dy = e.touches[0].clientY - swipe.y;
+	if (!swipe.sideways) {
+		if (Math.abs(dx) < SWIPE_START && Math.abs(dy) < SWIPE_START)
+			return;
+		if (Math.abs(dy) > Math.abs(dx)) {
+			swipe = null;
+			return;
+		}
+		swipe.sideways = true;
+	}
+	e.preventDefault();
+	swipe.dx = dx;
+	// There is nothing beyond the first and the last page: it hardly moves
+	var to = menuPage + (dx < 0 ? 1 : -1);
+	if (to < 0 || to >= Math.ceil(Levels.length / PAGE_SIZE))
+		dx *= 0.2;
+	var grid = document.getElementById("menu");
+	grid.classList.remove('fromLeft', 'fromRight');
+	grid.style.transition = 'none';
+	grid.style.transform = 'translateX(' + dx + 'px)';
+	grid.style.opacity = 1 - Math.min(0.5, Math.abs(dx) / 500);
+}
+
+function swipeEnd() {
+	if (!swipe)
+		return;
+	var done = swipe;
+	swipe = null;
+	if (!done.sideways)
+		return;
+	swipedAt = Date.now();
+	var to = menuPage + (done.dx < 0 ? 1 : -1);
+	if (Math.abs(done.dx) >= SWIPE_DISTANCE && to >= 0 && to < Math.ceil(Levels.length / PAGE_SIZE)) {
+		turnPage(to);
+		return;
+	}
+	var grid = document.getElementById("menu");
+	grid.style.transition = 'transform 0.2s, opacity 0.2s';
+	grid.style.transform = grid.style.opacity = '';
+}
+
 function startGame() {
 	document.getElementById("main").style.display = 'none';
 }
@@ -4020,6 +4227,10 @@ function screensFrame(time) {
 		c.scale(mascots[i].width / 60, mascots[i].width / 60);
 		drawMascot(c, mascots[i].getAttribute("data-mood"), seconds);
 	}
+	for (var i = 0; i < worldScenes.length; i++) {
+		if (onScreen(worldScenes[i]))
+			drawWorldScene(worldScenes[i], seconds);
+	}
 }
 
 //////////////////////
@@ -5003,6 +5214,20 @@ canvasDebug.addEventListener('touchend', touchEnd, activeListener);
 canvasDebug.addEventListener('touchcancel', touchCancel, activeListener);
 
 canvasDebug.addEventListener('mousedown', mouseDown, false);
+
+var menuPanel = document.getElementById("menuPanel");
+menuPanel.addEventListener('touchstart', swipeStart, activeListener);
+menuPanel.addEventListener('touchmove', swipeMove, activeListener);
+menuPanel.addEventListener('touchend', swipeEnd, activeListener);
+menuPanel.addEventListener('touchcancel', swipeEnd, activeListener);
+document.addEventListener('keydown', function(e) {
+	if (running || menuPanel.style.visibility == 'hidden' || document.getElementById("main").style.display != 'none')
+		return;
+	if (e.key == "ArrowLeft")
+		turnPage(menuPage - 1);
+	else if (e.key == "ArrowRight")
+		turnPage(menuPage + 1);
+}, false);
 
 // No pinch zoom, no scrolling of the page and no long-press menu on iPhone
 document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, activeListener);

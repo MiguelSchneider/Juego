@@ -3361,6 +3361,16 @@ function draw() {
 	if (debug)
 		return;
 
+	// While a shot is being aimed the blocks watch the ball that is pulled
+	// back, more and more afraid as the pull grows
+	var shot = launchVelocity();
+	aiming = null;
+	if (shot) {
+		var speed = Math.sqrt(shot.x * shot.x + shot.y * shot.y) || 1;
+		var back = shot.power * MAX_STRETCH / SCALE;
+		aiming = { x : ball.CenterX - shot.x / speed * back, y : ball.CenterY - shot.y / speed * back, power : shot.power };
+	}
+
 	var watched = fastestBall();
 	var falling = fastestBlock();
 	for (var b = world.GetBodyList(); b; b = b.GetNext()) {
@@ -4260,6 +4270,8 @@ function roundedRect(ctx, x, y, width, height, radius) {
 	ctx.closePath();
 }
 
+var aiming = null;   // where the ball being pulled back is (tiles) and its power, or null
+
 function drawBlock(body, data, watched, falling) {
 	var position = body.GetPosition();
 	var angle = body.GetAngle();
@@ -4279,7 +4291,12 @@ function drawBlock(body, data, watched, falling) {
 		// One of the others is falling: it cannot take its eyes off it
 		mood = "worried";
 		watched = falling.GetPosition();
+	} else if (aiming) {
+		// A shot is being aimed: is it coming for me?
+		mood = "afraid";
+		watched = aiming;
 	}
+	var fear = mood == "afraid" ? aiming.power : 0;
 
 	// Where the eyes look, in the block's own frame (it may be tilted)
 	var gazeX = Math.sin(now / 1700);
@@ -4303,6 +4320,9 @@ function drawBlock(body, data, watched, falling) {
 	var joy = mood == "happy" ? Math.abs(Math.sin(now / 130)) : 0;
 	if (joy)
 		ctx.translate(0, -4.5 * joy);
+	// It shivers with fear, more the harder the shot (only the drawing moves)
+	if (fear)
+		ctx.translate(1.1 * fear * Math.sin(now / 23), 0.5 * fear * Math.sin(now / 31));
 	// Jelly: thinner along the blow and fatter across it, keeping its volume
 	if (data.squash) {
 		var along = 1 - Math.max(-JELLY_MAX, Math.min(JELLY_MAX, data.squash));
@@ -4371,10 +4391,15 @@ function drawBlock(body, data, watched, falling) {
 		}
 		var eye = mood == "scared" ? 5.2 : (mood == "worried" ? 5 : 4.6);
 		var pupil = mood == "scared" ? 1.5 : (mood == "worried" ? 1.8 : 2.2);
-		if (mood == "worried") {
+		if (mood == "afraid") {
+			// Eyes wider and pupils smaller as the fear grows
+			eye = 4.8 + 0.7 * fear;
+			pupil = 2 - 0.7 * fear;
+		}
+		if (mood == "worried" || mood == "afraid") {
 			// Eyebrows up in the middle
 			ctx.beginPath();
-			ctx.moveTo(ex - side * 2.4, ey - 7.9);
+			ctx.moveTo(ex - side * 2.4, ey - 7.9 - 0.8 * fear);
 			ctx.lineTo(ex + side * 3.2, ey - 6.2);
 			ctx.lineWidth = 1.5;
 			ctx.strokeStyle = "#8A4A00";
@@ -4446,6 +4471,28 @@ function drawBlock(body, data, watched, falling) {
 			ctx.lineWidth = 1;
 			ctx.strokeStyle = "#B85F00";
 			ctx.stroke();
+		}
+	} else if (mood == "afraid") {
+		// A mouth that trembles and opens as the fear grows, and a drop of sweat
+		var wide = 3.4 + 1.6 * fear + 0.5 * fear * Math.sin(now / 37);
+		var tall = 1.2 + 3.8 * fear;
+		ctx.beginPath();
+		ctx.ellipse(0, 7.6, wide, tall, 0, 0, Math.PI * 2);
+		ctx.fillStyle = "#9E1015";
+		ctx.fill();
+		ctx.stroke();
+		if (fear > 0.5) {
+			ctx.beginPath();
+			ctx.ellipse(0, 7.6 + tall * 0.5, wide * 0.55, tall * 0.35, 0, 0, Math.PI * 2);
+			ctx.fillStyle = "#E8555A";
+			ctx.fill();
+			var slide = (now % 900) / 900;
+			ctx.beginPath();
+			ctx.moveTo(11.2, -12 + 5 * slide);
+			ctx.quadraticCurveTo(13.4, -8.6 + 5 * slide, 11.2, -8 + 5 * slide);
+			ctx.quadraticCurveTo(9, -8.6 + 5 * slide, 11.2, -12 + 5 * slide);
+			ctx.fillStyle = "rgba(150, 215, 255, " + (0.95 - 0.6 * slide) + ")";
+			ctx.fill();
 		}
 	} else if (mood == "worried") {
 		// A small "oh"

@@ -2977,8 +2977,18 @@ const TRAMPOLINE_SPEED = 21;      // tiles/s: it reaches about 11 tiles high
 const TRAMPOLINE_SINK_AFTER = 10;  // steps the pad swings before it goes down
 const TRAMPOLINE_SINK_STEPS = 32;  // steps it takes to go down
 
+// Box2D lets a body that has come to rest "sleep", and does not wake it when
+// what it rests on is taken away: a star on a block of ice stayed in the air
+// after the ice broke. So every time something solid goes (ice, a bomb, the
+// top half of a trampoline) everything is woken up and falls if it has to.
+function wakeAll() {
+	for (var b = world.GetBodyList(); b; b = b.GetNext())
+		b.SetAwake(true);
+}
+
 // The body of a spent trampoline: only the lower half of its tile
 function sinkTrampoline(body) {
+	wakeAll();
 	body.DestroyFixture(body.GetFixtureList());
 	var fixture = new b2FixtureDef;
 	fixture.shape = new b2PolygonShape;
@@ -3033,6 +3043,7 @@ function touchSpecials() {
 			shards(where.x * SCALE, where.y * SCALE);
 			playIce();
 			world.DestroyBody(other);
+			wakeAll();
 		} else if (data.type == "trampoline" && ny < -0.7) {
 			var velocity = ballBody.GetLinearVelocity();
 			var away = velocity.x * nx + velocity.y * ny;
@@ -3108,6 +3119,7 @@ function explode(bomb) {
 	for (var i = 0; i < broken.length; i++)
 		world.DestroyBody(broken[i]);
 	world.DestroyBody(bomb);
+	wakeAll();
 	blast(cx * SCALE, cy * SCALE);
 	playBoom();
 }
@@ -3316,6 +3328,9 @@ function step() {
 	for (var i = 0; i < collected.length; i++) {
 		world.DestroyBody(collected[i]);
 	}
+	// A block can be resting on a star that has just been collected
+	if (collected.length)
+		wakeAll();
 	if (collected.length > 0) {
 		stars = countStars();
 		playStarSound();

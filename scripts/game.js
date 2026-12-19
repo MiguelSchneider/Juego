@@ -38,6 +38,18 @@ const SCALE = 30;
 
 const MAX_BALLS = 3;
 
+// The levels that no single shot wins (none of the 216 of the measure, see
+// editor.html) get one ball more, so that three stars can still be won: the
+// rating is then counted from the second ball. Indexes, like everything else.
+// An idea of the owner's son.
+const FOUR_BALLS = [8, 9, 13, 16, 23, 24, 38, 39, 54, 56, 57, 58, 62, 69, 74, 75, 76, 79, 80, 81];
+var levelBalls = MAX_BALLS;   // the balls of the level being played
+var testBalls = MAX_BALLS;    // the balls of a level played from the editor
+
+function ballsFor(level) {
+	return FOUR_BALLS.indexOf(level) >= 0 ? MAX_BALLS + 1 : MAX_BALLS;
+}
+
 // Slingshot. The finger pulls back anywhere on the screen: what counts is how
 // far it travels from where it went down, not where that was. A pull of MAX_PULL
 // canvas pixels or more launches at MAX_LAUNCH_SPEED; one shorter than MIN_PULL
@@ -3222,8 +3234,9 @@ function worldOfGrid(grid) {
 	return w;
 }
 
-function testLevel(grid, shots) {
+function testLevel(grid, shots, balls) {
 	testing = grid;
+	testBalls = balls || MAX_BALLS;
 	runLevel(worldOfGrid(grid) * WORLD_SIZE);
 	autoShots = shots ? shots.slice() : null;
 }
@@ -3260,7 +3273,7 @@ function simulateShots(grid, shots, maxSteps) {
 			break;
 		}
 		if (running && stoppedSteps >= 30) {
-			if (next < shots.length && launchedBalls < MAX_BALLS) {
+			if (next < shots.length && launchedBalls < levelBalls) {
 				launchBall(shots[next][0], shots[next][1]);
 				next++;
 			} else if (next >= shots.length)
@@ -3429,6 +3442,7 @@ function runLevel(Next_Level) {
 	stopMusic();
 
 	LEVEL = Next_Level;
+	levelBalls = testing ? testBalls : ballsFor(LEVEL);
 	launchedBalls = 0;
 	stoppedSteps = 0;
 	celebrating = 0;
@@ -3671,12 +3685,14 @@ function countStars() {
 }
 
 // The balls that are left to launch
-// The bar always shows MAX_BALLS places: the balls left, then the used ones faded
+// The bar always shows every place (three, or four in the levels of FOUR_BALLS):
+// the balls left, then the used ones faded
 function showBalls() {
 	var ballDiv = document.getElementById("balls");
 	ballDiv.innerHTML = "";
-	var left = MAX_BALLS - launchedBalls;
-	for (var i = 0; i < MAX_BALLS; i++) {
+	var left = levelBalls - launchedBalls;
+	ballDiv.className = levelBalls > MAX_BALLS ? "four" : "";
+	for (var i = 0; i < levelBalls; i++) {
 		// Drawn at twice its size on screen, so it is sharp on a phone
 		var icon = document.createElement('canvas');
 		icon.width = 68;
@@ -3688,7 +3704,7 @@ function showBalls() {
 			icon.className = "used";
 		ballDiv.appendChild(icon);
 	}
-	ballDiv.setAttribute("aria-label", left + " of " + MAX_BALLS + " balls left");
+	ballDiv.setAttribute("aria-label", left + " of " + levelBalls + " balls left");
 }
 
 
@@ -3840,13 +3856,13 @@ function step() {
 		}
 	} else if (stars == 0) {
 		celebrate();
-	} else if (launchedBalls >= MAX_BALLS && stoppedSteps >= STOPPED_STEPS_TO_FAIL) {
+	} else if (launchedBalls >= levelBalls && stoppedSteps >= STOPPED_STEPS_TO_FAIL) {
 		levelFailed();
 	}
 
 	// The editor showing a solution: each shot at the very step at which
 	// simulateShots() launched it, or the result would not be the same
-	if (autoShots && autoShots.length && running && celebrating == 0 && stoppedSteps >= 30 && launchedBalls < MAX_BALLS) {
+	if (autoShots && autoShots.length && running && celebrating == 0 && stoppedSteps >= 30 && launchedBalls < levelBalls) {
 		var shot = autoShots.shift();
 		launchBall(shot[0], shot[1]);
 	}
@@ -5349,7 +5365,7 @@ function drawLauncherAtRest() {
 	var cx = ball.CenterX * SCALE;
 	var cy = ball.CenterY * SCALE;
 	drawPad(cx, cy, null);
-	if (launchedBalls < MAX_BALLS && !debug) {
+	if (launchedBalls < levelBalls && !debug) {
 		// It breathes while it waits
 		var breath = Math.sin(Date.now() / 450);
 		drawGota(context, cx, cy, {
@@ -5488,7 +5504,8 @@ function hitsSolid(list, x, y) {
 
 // 3 stars with the first ball, 1 with the last one
 function ratingNow() {
-	return Math.max(1, Math.min(MAX_BALLS, MAX_BALLS - launchedBalls + 1));
+	// With a fourth ball the first two give three stars
+	return Math.max(1, Math.min(MAX_BALLS, levelBalls - launchedBalls + 1));
 }
 
 // The last star has just been collected. The game goes on (confetti, the
@@ -5548,7 +5565,7 @@ var dragStarted = false;
 var dragTouchId = null;
 
 function canLaunch() {
-	return running && celebrating == 0 && launchedBalls < MAX_BALLS;
+	return running && celebrating == 0 && launchedBalls < levelBalls;
 }
 
 // From a position of the page to the pixels of the canvas, whatever its size on screen

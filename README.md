@@ -59,7 +59,7 @@ Some of the pieces at work:
 - You have three balls per level. The fewer you use, the better the rating: three stars with the first ball, two with the second, one with the third.
 - The level is lost when the three balls have been launched, everything has stopped moving and stars remain. Use the restart button at the top to try again, or the menu button to choose another level.
 
-There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens when you have enough stars from the worlds before it (12 for each of them), so it pays to go back and win a level with fewer balls. Before the first level of a world a short animation shows what its new piece does. A level that cannot be won with a single ball gives you a fourth one, so three stars are always within reach. The best rating of each level is the one that counts: playing it again and doing worse does not lose stars. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
+There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens when every level of the world before it has been passed; inside a world the levels open one by one. Before the first level of a world a short animation shows what its new piece does. A level that cannot be won with a single ball gives you a fourth one, so three stars are always within reach. The best rating of each level is the one that counts: playing it again and doing worse does not lose stars. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
 
 | World | New piece |
 |---|---|
@@ -119,7 +119,7 @@ Plain JavaScript and an HTML canvas, with [Box2dWeb](https://github.com/hecht-so
 | `8` | bomb (explodes when a ball touches it) |
 | `9` | portal (two per level, or none) |
 
-While the levels are being developed, every level can be opened from the menu (`unlockAllLevels` at the top of `scripts/game.js`). Set it to `false` so that worlds and levels have to be earned; meanwhile, opening the game with `?locked` at the end of the address plays with the locks on.
+Levels and worlds are locked until they are earned. To open every level while developing, add `?unlock` to the address (`index.html?unlock`).
 
 A service worker (`sw.js`) stores the files for offline play.
 

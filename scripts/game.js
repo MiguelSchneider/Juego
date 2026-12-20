@@ -1,9 +1,9 @@
 var debug = false;
 
-// Development: every level can be played from the menu. Set it to false to
-// require the previous level to be passed before a level can be played.
-// Add "?locked" to the address to play with the locks while this is true.
-var unlockAllLevels = typeof location == "undefined" || !/[?&]locked\b/.test(location.search || "");
+// The levels and the worlds have to be earned (see isUnlocked() and
+// worldUnlocked()). For development, add "?unlock" to the address and every
+// level can be opened from the menu.
+var unlockAllLevels = typeof location != "undefined" && /[?&]unlock\b/.test(location.search || "");
 
 // Shortcuts Box2dWeb
 
@@ -2008,12 +2008,11 @@ function hills(ctx, base, height, phase, colour) {
 // THE WORLDS
 //
 // The levels come in worlds of WORLD_SIZE; each world brings one new piece
-// and has its own sky and hills. A world opens when the player has
-// STARS_PER_WORLD stars for each of the worlds before it (see isUnlocked()).
+// and has its own sky and hills. A world opens when every level of
+// the world before it has been passed (see worldUnlocked() and isUnlocked()).
 // The menu shows PAGE_SIZE levels, two worlds, on each page.
 const WORLD_SIZE = 10;
 const PAGE_SIZE = 20;
-const STARS_PER_WORLD = 12;
 const Worlds = [
 	{ name : "Meadow",        adds : "Walls, grass and stars", colour : "#3A9A34",
 	  sky : ["#8ED6FF", "#C6EEF0", "#D2F5BC"], hills : ["#B4E8C4", "#A2E2A0", "#92DB88"] },
@@ -2039,20 +2038,18 @@ function worldOf(level) {
 	return Math.min(Worlds.length - 1, Math.floor(level / WORLD_SIZE));
 }
 
-// Stars the player has in the worlds before this one
-function starsBefore(world) {
-	var stars = 0;
-	for (var i = 0; i < world * WORLD_SIZE && i < Levels.length; i++)
-		stars += getScore(i);
-	return stars;
+// Levels of a world that have not been passed yet
+function levelsLeft(world) {
+	var left = 0;
+	for (var i = world * WORLD_SIZE; i < (world + 1) * WORLD_SIZE && i < Levels.length; i++)
+		if (getScore(i) == 0)
+			left++;
+	return left;
 }
 
-function starsNeeded(world) {
-	return world * STARS_PER_WORLD;
-}
-
+// A world is open when all the levels of the one before have been passed
 function worldUnlocked(world) {
-	return unlockAllLevels || world == 0 || starsBefore(world) >= starsNeeded(world);
+	return unlockAllLevels || world == 0 || levelsLeft(world - 1) == 0;
 }
 
 function drawScenery(ctx) {
@@ -2805,9 +2802,10 @@ function setScore(level, value) {
 function isUnlocked(level) {
 	if (unlockAllLevels)
 		return true;
-	// Its world has to be open; inside a world the levels open one by one
-	return worldUnlocked(worldOf(level)) &&
-		(level % WORLD_SIZE == 0 || getScore(level) > 0 || getScore(level - 1) > 0);
+	// A level that was passed can always be played again. Otherwise its world
+	// has to be open, and inside a world the levels open one by one.
+	return getScore(level) > 0 || (worldUnlocked(worldOf(level)) &&
+		(level % WORLD_SIZE == 0 || getScore(level - 1) > 0));
 }
 
 
@@ -2883,6 +2881,7 @@ function initMenu(page) {
 	}
 	stopLoop();
 	cancelDrag();
+	document.getElementById("worldIntro").style.display = 'none';
 
 	var pages = Math.ceil(Levels.length / PAGE_SIZE);
 	if (typeof page != "number")
@@ -3000,9 +2999,8 @@ function worldHeading(world) {
 		state.appendChild(document.createTextNode(" " + won + "/" + (levels * MAX_BALLS) + " \u00B7 " + Worlds[world].adds));
 	} else {
 		state.appendChild(svgIcon(LOCK_PATH, "0 0 24 29", "lock"));
-		state.appendChild(document.createTextNode(" " + (starsNeeded(world) - starsBefore(world)) + " more "));
-		state.appendChild(svgIcon(STAR_PATH, "0 0 24 24", "star on"));
-		state.appendChild(document.createTextNode(" to open"));
+		var left = levelsLeft(world - 1);
+		state.appendChild(document.createTextNode(" Finish World " + world + " to open (" + left + (left == 1 ? " level" : " levels") + " left)"));
 	}
 	label.appendChild(name);
 	label.appendChild(state);

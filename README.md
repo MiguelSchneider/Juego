@@ -59,7 +59,7 @@ Some of the pieces at work:
 - You have three balls per level. The fewer you use, the better the rating: three stars with the first ball, two with the second, one with the third.
 - The level is lost when the three balls have been launched, everything has stopped moving and stars remain. Use the restart button at the top to try again, or the menu button to choose another level.
 
-There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens when you have enough stars from the worlds before it (12 for each of them), so it pays to go back and win a level with fewer balls. A level that cannot be won with a single ball gives you a fourth one, so three stars are always within reach. The best rating of each level is the one that counts: playing it again and doing worse does not lose stars. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
+There are 80 levels in 8 worlds of 10. Each world brings one new piece and opens when you have enough stars from the worlds before it (12 for each of them), so it pays to go back and win a level with fewer balls. Before the first level of a world a short animation shows what its new piece does. A level that cannot be won with a single ball gives you a fourth one, so three stars are always within reach. The best rating of each level is the one that counts: playing it again and doing worse does not lose stars. Walls are bouncy, grass floors are not, the orange blocks can be pushed around, and stars fall if whatever holds them is knocked away.
 
 | World | New piece |
 |---|---|

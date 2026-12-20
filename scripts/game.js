@@ -2826,6 +2826,7 @@ function hidePanels() {
 	document.getElementById("passedLevel_info").classList.remove('info_move');
 	document.getElementById("failedLevel").style.display = 'none';
 	document.getElementById("final").style.display = 'none';
+	document.getElementById("worldIntro").style.display = 'none';
 }
 
 // The star of the menus, as an inline SVG so it is sharp at any size
@@ -2939,7 +2940,7 @@ function initMenu(page) {
 					// The finger that has just turned the page is not choosing a level
 					if (Date.now() - swipedAt < 400)
 						return;
-					runLevel(i);
+					openLevel(i);
 				}, false);
 			}(i));
 		} else {
@@ -3353,7 +3354,7 @@ function nextLevel() {
 		// The next level can be in a world that still needs more stars: then
 		// the menu shows how many are missing
 		if (isUnlocked(LEVEL + 1))
-			runLevel(LEVEL + 1);
+			openLevel(LEVEL + 1, true);
 		else
 			initMenu(Math.floor((LEVEL + 1) / PAGE_SIZE));
 	} else {
@@ -4526,6 +4527,524 @@ function onScreen(element) {
 var heroCanvas = document.getElementById("heroCanvas");
 var mascots = document.querySelectorAll("canvas.mascot");
 
+//////////////////////
+//////////////////////
+//
+// THE SCREEN THAT PRESENTS A WORLD
+//
+//////////////////////
+//////////////////////
+
+// Before the first level of a world a screen shows, with a little film, the
+// piece that the world brings: when the player goes on from the last level of
+// the world before, and the first time that level is opened from the menu.
+// The films are drawn by code like everything else, in a space of 300 x 190
+// with the ground at INTRO_GROUND; they are scripted, not simulated (a film
+// has to tell the same short story every time), but they only show things
+// that the piece really does in the game.
+const WORLD_INTROS = [
+	null,
+	{ title : "New: blocks",        text : "Blocks are not fixed. Knock them over to clear the way, or to drop what stands on them." },
+	{ title : "New: trampolines",   text : "Land on one to jump high. Each trampoline works only once!" },
+	{ title : "New: ice",           text : "Ice breaks when Gota touches it, and whatever stood on it falls." },
+	{ title : "New: bombs",         text : "Touch a bomb and it blows away everything around it. Gota too!" },
+	{ title : "New: spikes",        text : "Careful! Spikes pop Gota and that ball is lost. Fly over them." },
+	{ title : "New: portals",       text : "Go into one portal and come out of the other, just as fast." },
+	{ title : "Everything at once", text : "Trampolines, bombs, spikes and portals, all together. Ready?" },
+	{ title : "Hand-made levels",   text : "Levels drawn by hand, one piece at a time. Good luck!" }
+];
+const INTRO_GROUND = 150;
+const INTRO_PAD_RADIUS = 21;
+
+var introCanvas = document.getElementById("introCanvas");
+var introWorld = 0;
+var introLevel = 0;
+var introStart = 0;
+var introBlocks = [{ faceOffset : 0 }, { faceOffset : 700 }, { faceOffset : 1900 }];
+
+function seenWorld(world) {
+	try {
+		return localStorage.getItem("seenWorld" + world) == "1";
+	} catch (e) {
+		return true;
+	}
+}
+
+// Opens a level, through the screen of its world if it is due
+function openLevel(level, always) {
+	var world = worldOf(level);
+	if (!testing && level % WORLD_SIZE == 0 && WORLD_INTROS[world] && (always || !seenWorld(world)))
+		showWorldIntro(level);
+	else
+		runLevel(level);
+}
+
+function showWorldIntro(level) {
+	stopLoop();
+	cancelDrag();
+	hidePanels();
+	stopMusic();
+	celebrating = 0;
+	aiming = null;
+	introLevel = level;
+	introWorld = worldOf(level);
+	introStart = Date.now();
+	try {
+		localStorage.setItem("seenWorld" + introWorld, "1");
+	} catch (e) {}
+	var theme = Worlds[introWorld];
+	var intro = WORLD_INTROS[introWorld];
+	var number = document.getElementById("introNumber");
+	number.textContent = "World " + (introWorld + 1);
+	number.style.background = theme.colour;
+	document.getElementById("introName").textContent = theme.name;
+	document.getElementById("introTitle").textContent = intro.title;
+	document.getElementById("introText").textContent = intro.text;
+	var panel = document.getElementById("worldIntro");
+	panel.style.display = "";
+	// The entrance is played again every time
+	panel.classList.remove("enter");
+	void panel.offsetWidth;
+	panel.classList.add("enter");
+}
+
+function playWorld() {
+	runLevel(introLevel);
+}
+
+// 0 before a, 1 after b
+function introPart(t, a, b) {
+	return t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a);
+}
+
+// From one point to another along an arc that rises "height" in the middle
+function introArc(from, to, height, u) {
+	return { x : from.x + (to.x - from.x) * u, y : from.y + (to.y - from.y) * u - height * 4 * u * (1 - u) };
+}
+
+// Where the character is at t. legs: { from, to, t0, t1, h }, one after another
+function introWhere(t, legs) {
+	var at = legs[0].from;
+	for (var i = 0; i < legs.length; i++) {
+		if (t < legs[i].t0)
+			break;
+		at = t >= legs[i].t1 ? legs[i].to : introArc(legs[i].from, legs[i].to, legs[i].h, (t - legs[i].t0) / (legs[i].t1 - legs[i].t0));
+	}
+	return at;
+}
+
+// The character of a film: waiting on its pad, pulled back, flying along its
+// legs, and happy from "glad" on. Returns where it is.
+function introGota(ctx, t, legs, glad, appear) {
+	var pad = legs[0].from;
+	appear = appear || 0;
+	if (t < appear)
+		return pad;
+	var at = introWhere(t, legs);
+	var ahead = introWhere(t + 0.02, legs);
+	var vx = ahead.x - at.x, vy = ahead.y - at.y;
+	var speed = Math.sqrt(vx * vx + vy * vy);
+	var look = { mood : "idle" };
+	if (t < legs[0].t0) {
+		// Pulled back, away from where it will go
+		var first = introWhere(legs[0].t0 + 0.02, legs);
+		var dx = first.x - pad.x, dy = first.y - pad.y;
+		var d = Math.sqrt(dx * dx + dy * dy) || 1;
+		var pull = introPart(t, appear + 0.15, legs[0].t0 - 0.12);
+		pull = pull * pull * (3 - 2 * pull);
+		at = { x : pad.x - dx / d * 13 * pull, y : pad.y - dy / d * 13 * pull };
+		ctx.strokeStyle = powerColour(pull);
+		ctx.lineWidth = 3;
+		ctx.lineCap = "round";
+		ctx.beginPath();
+		ctx.moveTo(pad.x, pad.y);
+		ctx.lineTo(at.x, at.y);
+		ctx.stroke();
+		look = { mood : pull > 0.05 ? "aim" : "idle", lookX : dx / d, lookY : dy / d,
+			stretch : 0.12 * pull, stretchAngle : Math.atan2(dy, dx) };
+	} else if (speed > 0.3)
+		look = { mood : "fly", stretch : Math.min(0.22, speed * 0.05), stretchAngle : Math.atan2(vy, vx), lookX : vx / speed, lookY : vy / speed };
+	else if (glad !== undefined && t >= glad)
+		look = { mood : "happy" };
+	var grow = introPart(t, appear, appear + 0.18);
+	ctx.save();
+	ctx.translate(at.x, at.y);
+	ctx.scale(grow, grow);
+	drawGota(ctx, 0, 0, look);
+	ctx.restore();
+	return at;
+}
+
+function introPad(ctx, pad, t) {
+	ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+	ctx.beginPath();
+	ctx.arc(pad.x, pad.y, INTRO_PAD_RADIUS + 3, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.strokeStyle = "rgba(62, 158, 54, 0.3)";
+	ctx.lineWidth = 3.5;
+	ctx.beginPath();
+	ctx.arc(pad.x, pad.y, INTRO_PAD_RADIUS + Math.sin(t * 2.2), 0, Math.PI * 2);
+	ctx.stroke();
+}
+
+// A piece of the game centred on (x, y), "pop" 0 to 1 as it appears
+function introPiece(ctx, piece, x, y, t, pop) {
+	if (pop !== undefined && pop <= 0)
+		return;
+	ctx.save();
+	ctx.translate(x, y);
+	if (pop !== undefined && pop < 1) {
+		// Overshoots a little, like something dropped in place
+		var s = 1 + 2.2 * Math.pow(pop - 1, 3) + 1.2 * Math.pow(pop - 1, 2);
+		ctx.scale(s, s);
+	}
+	if (piece == "wall" || piece == "floor") {
+		ctx.translate(-15, -15);
+		if (piece == "wall")
+			drawWallTile(ctx);
+		else
+			drawFloorTile(ctx);
+	} else
+		drawPiece(ctx, piece, t);
+	ctx.restore();
+}
+
+// A block with its face: it is scared while it flies, as in a level
+function introBlock(ctx, n, x, y, angle, vx, vy, spin, gota, ouch) {
+	var body = {
+		GetPosition : function() { return { x : x / SCALE, y : y / SCALE }; },
+		GetAngle : function() { return angle; },
+		GetAngularVelocity : function() { return spin; },
+		GetLinearVelocity : function() { return { x : vx, y : vy, Length : function() { return Math.sqrt(vx * vx + vy * vy); } }; }
+	};
+	introBlocks[n].ouch = ouch ? 1 : 0;
+	var keep = context;
+	context = ctx;
+	drawBlock(body, introBlocks[n], gota ? { x : gota.x / SCALE, y : gota.y / SCALE } : null, null);
+	context = keep;
+}
+
+// A block that is knocked away at t0: from "from" to "to" in "time", turning
+function introFlyingBlock(ctx, n, t, t0, time, from, to, height, turns, gota) {
+	if (t < t0) {
+		introBlock(ctx, n, from.x, from.y, 0, 0, 0, 0, gota, false);
+		return;
+	}
+	var u = introPart(t, t0, t0 + time);
+	var at = introArc(from, to, height, u);
+	var moving = u < 1 ? 6 : 0;
+	introBlock(ctx, n, at.x, at.y, turns * u, moving, 0, 0, gota, t - t0 < 0.45);
+}
+
+// The star of a film: it waits, and bursts when it is taken at "taken"
+function introStar(ctx, x, y, t, taken) {
+	if (t < taken) {
+		ctx.save();
+		ctx.translate(x, y);
+		ctx.rotate(0.1 * Math.sin(t * 2.4));
+		var beat = 1 + 0.05 * Math.sin(t * 5);
+		ctx.scale(beat, beat);
+		drawStar(ctx);
+		ctx.restore();
+		return;
+	}
+	var u = (t - taken) / 0.6;
+	if (u >= 1)
+		return;
+	ctx.save();
+	ctx.translate(x, y);
+	ctx.globalAlpha = 1 - u;
+	ctx.strokeStyle = "#FFD23F";
+	ctx.lineWidth = 3;
+	ctx.beginPath();
+	ctx.arc(0, 0, 10 + 30 * u, 0, Math.PI * 2);
+	ctx.stroke();
+	ctx.fillStyle = "#FFE26A";
+	for (var i = 0; i < 8; i++) {
+		var a = i * Math.PI / 4 + 0.3;
+		var d = 12 + 36 * u;
+		drawStarShape(ctx, Math.cos(a) * d, Math.sin(a) * d + 18 * u * u, 4.5 * (1 - u) + 1, a + u * 3);
+		ctx.fill();
+	}
+	ctx.restore();
+}
+
+// Bits that fly out of a point and fall: ice that breaks, a ball that pops
+function introBits(ctx, x, y, t, t0, colour, count, reach) {
+	var u = (t - t0) / 0.7;
+	if (u < 0 || u >= 1)
+		return;
+	ctx.save();
+	ctx.globalAlpha = 1 - u * u;
+	ctx.fillStyle = colour;
+	for (var i = 0; i < count; i++) {
+		var a = i * Math.PI * 2 / count + 0.4;
+		var d = reach * u * (0.7 + 0.3 * Math.sin(i * 2.7));
+		var bx = x + Math.cos(a) * d;
+		var by = y + Math.sin(a) * d * 0.8 + 46 * u * u;
+		ctx.beginPath();
+		ctx.moveTo(bx, by - 4);
+		ctx.lineTo(bx + 4, by + 2);
+		ctx.lineTo(bx - 4, by + 3);
+		ctx.closePath();
+		ctx.fill();
+	}
+	ctx.restore();
+}
+
+function introBlast(ctx, x, y, t, t0) {
+	var u = (t - t0) / 0.5;
+	if (u < 0 || u >= 1)
+		return;
+	ctx.save();
+	ctx.globalAlpha = 1 - u;
+	var fire = ctx.createRadialGradient(x, y, 0, x, y, 20 + 62 * u);
+	fire.addColorStop(0, "#FFFBE0");
+	fire.addColorStop(0.45, "#FFC23A");
+	fire.addColorStop(1, "rgba(255, 96, 32, 0)");
+	ctx.fillStyle = fire;
+	ctx.beginPath();
+	ctx.arc(x, y, 20 + 62 * u, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.strokeStyle = "#FFFFFF";
+	ctx.lineWidth = 4 * (1 - u);
+	ctx.beginPath();
+	ctx.arc(x, y, 16 + 74 * u, 0, Math.PI * 2);
+	ctx.stroke();
+	ctx.restore();
+}
+
+// The sky and the hills of the world, and the grass the film happens on
+function introBackground(ctx, world, t) {
+	var theme = Worlds[world];
+	var sky = ctx.createLinearGradient(0, 0, 0, 190);
+	sky.addColorStop(0, theme.sky[0]);
+	sky.addColorStop(0.6, theme.sky[1]);
+	sky.addColorStop(1, theme.sky[2]);
+	ctx.fillStyle = sky;
+	ctx.fillRect(0, 0, 300, 190);
+	ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+	drawCloud(ctx, (t * 5 + 60) % 380 - 40, 30, 0.7);
+	drawCloud(ctx, (t * 8 + 230) % 380 - 40, 62, 0.5);
+	for (var i = 0; i < 3; i++) {
+		ctx.fillStyle = theme.hills[i];
+		ctx.beginPath();
+		ctx.moveTo(0, 190);
+		for (var x = 0; x <= 306; x += 6)
+			ctx.lineTo(x, 104 + i * 18 - 12 * Math.sin(x * 0.021 + world * 1.7 + i * 2.1));
+		ctx.lineTo(300, 190);
+		ctx.closePath();
+		ctx.fill();
+	}
+	for (var x = 0; x < 300; x += 30) {
+		ctx.save();
+		ctx.translate(x, INTRO_GROUND);
+		drawFloorTile(ctx);
+		ctx.translate(0, 30);
+		drawWallTile(ctx);
+		ctx.restore();
+	}
+}
+
+function drawWorldIntro(ctx, world, seconds) {
+	// On the ground a piece or the character is centred at FLOOR
+	var FLOOR = INTRO_GROUND - 15;
+	var t, gota, hit;
+	introBackground(ctx, world, seconds);
+
+	if (world == 1) {
+		// Blocks: the top one of a pile is knocked away, and the way is open
+		t = seconds % 6;
+		var pad = { x : 45, y : 100 }, star = { x : 236, y : FLOOR };
+		hit = 1.55;
+		var legs = [{ from : pad, to : { x : 165, y : 102 }, t0 : 0.8, t1 : hit, h : 34 },
+			{ from : { x : 165, y : 102 }, to : { x : star.x, y : FLOOR - 1 }, t0 : hit, t1 : 2.45, h : 30 }];
+		introPad(ctx, pad, t);
+		introStar(ctx, star.x, star.y, t, 2.45);
+		gota = introWhere(t, legs);
+		introBlock(ctx, 0, 195, FLOOR, 0, 0, 0, 0, gota, false);
+		introFlyingBlock(ctx, 1, t, hit, 0.75, { x : 195, y : FLOOR - 30 }, { x : 283, y : FLOOR }, 26, Math.PI / 2, gota);
+		introGota(ctx, t, legs, 2.45);
+	} else if (world == 2) {
+		// Trampoline: up to a star that is out of reach, and then it is spent
+		t = seconds % 6.5;
+		var pad = { x : 45, y : 66 }, star = { x : 240, y : 45 };
+		var top = FLOOR - 29.5;
+		var legs = [{ from : pad, to : { x : 150, y : top }, t0 : 0.8, t1 : 1.5, h : 18 },
+			{ from : { x : 150, y : top }, to : { x : star.x, y : star.y }, t0 : 1.58, t1 : 2.5, h : 42 }];
+		introPad(ctx, pad, t);
+		introPiece(ctx, "floor", star.x, star.y + 30, t);
+		introStar(ctx, star.x, star.y, t, 2.5);
+		var press = 5 * Math.sin(Math.PI * introPart(t, 1.46, 1.66));
+		var sink = introPart(t, 1.9, 2.7);
+		ctx.save();
+		ctx.translate(150, FLOOR);
+		drawTrampoline(ctx, press, sink);
+		ctx.restore();
+		introGota(ctx, t, legs, 2.5);
+	} else if (world == 3) {
+		// Ice: the lid of a box breaks and the character drops inside
+		t = seconds % 6;
+		var pad = { x : 45, y : 96 }, star = { x : 225, y : FLOOR };
+		hit = 1.5;
+		var lid = { x : 225, y : FLOOR - 30 };
+		var legs = [{ from : pad, to : { x : lid.x, y : lid.y - 29 }, t0 : 0.8, t1 : hit, h : 46 },
+			{ from : { x : lid.x, y : lid.y - 29 }, to : { x : lid.x, y : lid.y - 29 }, t0 : hit, t1 : 1.95, h : 20 },
+			{ from : { x : lid.x, y : lid.y - 29 }, to : { x : star.x, y : FLOOR - 1 }, t0 : 1.95, t1 : 2.2, h : 0 }];
+		introPad(ctx, pad, t);
+		introPiece(ctx, "wall", 195, FLOOR, t);
+		introPiece(ctx, "wall", 255, FLOOR, t);
+		introPiece(ctx, "wall", 195, FLOOR - 30, t);
+		introPiece(ctx, "wall", 255, FLOOR - 30, t);
+		introStar(ctx, star.x, star.y, t, 2.2);
+		if (t < hit)
+			introPiece(ctx, "ice", lid.x, lid.y, t);
+		introBits(ctx, lid.x, lid.y, t, hit, "#CDEBFF", 9, 34);
+		introGota(ctx, t, legs, 2.2);
+	} else if (world == 4) {
+		// Bomb: it blows the blocks away and throws the character over to the star
+		t = seconds % 6.5;
+		var pad = { x : 45, y : 56 }, star = { x : 258, y : FLOOR }, bomb = { x : 180, y : FLOOR };
+		hit = 1.5;
+		var touch = { x : 164, y : FLOOR - 26 };
+		var legs = [{ from : pad, to : touch, t0 : 0.8, t1 : hit, h : 14 },
+			{ from : touch, to : { x : star.x, y : FLOOR - 1 }, t0 : hit, t1 : 2.55, h : 78 }];
+		introPad(ctx, pad, t);
+		introStar(ctx, star.x, star.y, t, 2.55);
+		gota = introWhere(t, legs);
+		introFlyingBlock(ctx, 0, t, hit, 0.8, { x : 212, y : FLOOR }, { x : 340, y : 60 }, 40, 5, gota);
+		introFlyingBlock(ctx, 1, t, hit, 0.8, { x : 212, y : FLOOR - 30 }, { x : 300, y : -50 }, 30, -4, gota);
+		if (t < hit) {
+			ctx.save();
+			ctx.translate(bomb.x, bomb.y);
+			drawBomb(ctx, t > hit - 0.25);
+			ctx.restore();
+		}
+		introBlast(ctx, bomb.x, bomb.y, t, hit);
+		introGota(ctx, t, legs, 2.55);
+	} else if (world == 5) {
+		// Spikes: one ball lands on them and is lost, the next flies over
+		t = seconds % 7.5;
+		var pad = { x : 45, y : 100 }, star = { x : 248, y : FLOOR };
+		hit = 1.5;
+		var again = 2.5;
+		var low = [{ from : pad, to : { x : 160, y : FLOOR - 16 }, t0 : 0.8, t1 : hit, h : 22 }];
+		var high = [{ from : pad, to : { x : star.x, y : FLOOR - 1 }, t0 : again + 0.9, t1 : again + 1.9, h : 80 }];
+		introPad(ctx, pad, t);
+		for (var i = 0; i < 2; i++) {
+			ctx.save();
+			ctx.translate(135 + i * 30, INTRO_GROUND - 30);
+			drawSpikeTile(ctx);
+			ctx.restore();
+		}
+		introStar(ctx, star.x, star.y, t, again + 1.9);
+		if (t < hit)
+			introGota(ctx, t, low);
+		introBits(ctx, 160, FLOOR - 16, t, hit, "#FFD23F", 10, 40);
+		introGota(ctx, t, high, again + 1.9, again);
+	} else if (world == 6) {
+		// Portals: in through one, out of the other, with the same speed
+		t = seconds % 6.5;
+		var pad = { x : 42, y : 118 }, star = { x : 232, y : 42 };
+		var a = { x : 215, y : 112 }, b = { x : 80, y : 44 };
+		hit = 1.5;
+		var legs = [{ from : pad, to : a, t0 : 0.8, t1 : hit, h : 16 },
+			{ from : b, to : { x : star.x, y : star.y }, t0 : hit, t1 : 2.3, h : 12 }];
+		introPad(ctx, pad, t);
+		introPiece(ctx, "floor", star.x, star.y + 30, t);
+		introPiece(ctx, "portal", a.x, a.y, t);
+		introPiece(ctx, "portal", b.x, b.y, t);
+		introStar(ctx, star.x, star.y, t, 2.3);
+		// A flash where it goes in and where it comes out
+		var flash = (t - hit) / 0.35;
+		if (flash >= 0 && flash < 1) {
+			ctx.save();
+			ctx.globalAlpha = 1 - flash;
+			ctx.strokeStyle = "#E7D9FF";
+			ctx.lineWidth = 3;
+			ctx.beginPath();
+			ctx.arc(a.x, a.y, 14 + 16 * flash, 0, Math.PI * 2);
+			ctx.moveTo(b.x + 14 + 16 * flash, b.y);
+			ctx.arc(b.x, b.y, 14 + 16 * flash, 0, Math.PI * 2);
+			ctx.stroke();
+			ctx.restore();
+		}
+		introGota(ctx, t, legs, 2.3);
+	} else if (world == 7) {
+		// Everything: trampoline, portal, bomb, and the star at the end
+		t = seconds % 7.5;
+		var pad = { x : 36, y : 62 }, star = { x : 196, y : FLOOR };
+		var a = { x : 150, y : 48 }, b = { x : 218, y : 40 }, bomb = { x : 262, y : FLOOR };
+		var top = FLOOR - 29.5, touch = { x : 246, y : FLOOR - 26 };
+		var legs = [{ from : pad, to : { x : 86, y : top }, t0 : 0.8, t1 : 1.3, h : 10 },
+			{ from : { x : 86, y : top }, to : a, t0 : 1.38, t1 : 2.0, h : 22 },
+			{ from : b, to : touch, t0 : 2.0, t1 : 2.6, h : 4 },
+			{ from : touch, to : { x : star.x, y : FLOOR - 1 }, t0 : 2.6, t1 : 3.4, h : 52 }];
+		introPad(ctx, pad, t);
+		ctx.save();
+		ctx.translate(120, INTRO_GROUND - 30);
+		drawSpikeTile(ctx);
+		ctx.restore();
+		introPiece(ctx, "portal", a.x, a.y, t);
+		introPiece(ctx, "portal", b.x, b.y, t);
+		introStar(ctx, star.x, star.y, t, 3.4);
+		ctx.save();
+		ctx.translate(86, FLOOR);
+		drawTrampoline(ctx, 5 * Math.sin(Math.PI * introPart(t, 1.26, 1.46)), introPart(t, 1.7, 2.5));
+		ctx.restore();
+		if (t < 2.6) {
+			ctx.save();
+			ctx.translate(bomb.x, bomb.y);
+			drawBomb(ctx, t > 2.35);
+			ctx.restore();
+		}
+		introBlast(ctx, bomb.x, bomb.y, t, 2.6);
+		introGota(ctx, t, legs, 3.4);
+	} else if (world == 8) {
+		// Hand-made: a pencil puts the pieces down, one by one, and then it is played
+		t = seconds % 7.5;
+		var pad = { x : 45, y : 100 }, star = { x : 255, y : FLOOR };
+		var put = [["wall", 150, FLOOR, 0.4], ["ice", 195, FLOOR, 0.9], ["block", 195, FLOOR - 30, 1.4], ["star", star.x, star.y, 1.9]];
+		var legs = [{ from : pad, to : { x : star.x, y : FLOOR - 1 }, t0 : 3.2, t1 : 4.2, h : 84 }];
+		introPad(ctx, pad, t);
+		for (var i = 0; i < 3; i++)
+			introPiece(ctx, put[i][0], put[i][1], put[i][2], t, introPart(t, put[i][3], put[i][3] + 0.3));
+		if (t >= 2.2)
+			introStar(ctx, star.x, star.y, t, 4.2);
+		else
+			introPiece(ctx, "star", star.x, star.y, 0, introPart(t, 1.9, 2.2));
+		// The pencil goes from one place to the next and leaves
+		var places = [{ x : 110, y : 40, at : 0 }];
+		for (var i = 0; i < put.length; i++)
+			places.push({ x : put[i][1] + 12, y : put[i][2] - 12, at : put[i][3] });
+		places.push({ x : 330, y : 20, at : 2.9 });
+		var pen = places[0];
+		for (var i = 1; i < places.length; i++) {
+			if (t >= places[i - 1].at) {
+				var u = introPart(t, places[i - 1].at + 0.12, places[i].at);
+				u = u * u * (3 - 2 * u);
+				pen = { x : places[i - 1].x + (places[i].x - places[i - 1].x) * u, y : places[i - 1].y + (places[i].y - places[i - 1].y) * u };
+			}
+		}
+		introGota(ctx, t, legs, 4.2);
+		ctx.save();
+		ctx.translate(pen.x, pen.y);
+		ctx.rotate(-Math.PI / 4);
+		ctx.fillStyle = "#3A3A3A";
+		ctx.beginPath();
+		ctx.moveTo(0, 0); ctx.lineTo(8, -4.5); ctx.lineTo(8, 4.5);
+		ctx.closePath();
+		ctx.fill();
+		ctx.fillStyle = "#F1C9A0";
+		ctx.fillRect(4, -4.5, 5, 9);
+		ctx.fillStyle = "#FFC928";
+		ctx.fillRect(9, -4.5, 30, 9);
+		ctx.fillStyle = "#F08A8A";
+		ctx.fillRect(39, -4.5, 6, 9);
+		ctx.restore();
+	}
+}
+
 function screensFrame(time) {
 	requestFrame.call(window, screensFrame);
 	// While a level is played nothing here is on screen, except the card of
@@ -4533,6 +5052,14 @@ function screensFrame(time) {
 	if (running && celebrating != 1)
 		return;
 	var seconds = time / 1000;
+	if (onScreen(introCanvas)) {
+		var film = introCanvas.getContext("2d");
+		film.setTransform(1, 0, 0, 1, 0, 0);
+		film.clearRect(0, 0, introCanvas.width, introCanvas.height);
+		film.scale(introCanvas.width / 300, introCanvas.width / 300);
+		drawWorldIntro(film, introWorld, (Date.now() - introStart) / 1000);
+		return;
+	}
 	if (onScreen(heroCanvas)) {
 		var ctx = heroCanvas.getContext("2d");
 		ctx.setTransform(1, 0, 0, 1, 0, 0);

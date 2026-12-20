@@ -198,6 +198,62 @@
 		aspect-ratio: 300 / 180;
 		flex: none;
 	}
+	/* The screen that presents a world */
+	#worldIntro .column {
+		justify-content: center;
+		gap: clamp(8px, 2.2vh, 18px);
+		text-align: center;
+	}
+	.introNumber {
+		padding: 5px 16px;
+		border-radius: 999px;
+		color: #FFFFFF;
+		font-size: 15px;
+		font-weight: 900;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.introName {
+		margin: 0;
+		font-size: clamp(30px, 9vw, 42px);
+		font-weight: 900;
+		line-height: 1.05;
+	}
+	#introCanvas {
+		width: min(100%, 52vh);
+		aspect-ratio: 300 / 190;
+		flex: none;
+		border-radius: 22px;
+		box-shadow: 0 6px 0 rgba(31, 77, 43, 0.16), 0 0 0 5px rgba(255, 255, 255, 0.75);
+	}
+	.introTitle {
+		margin: 0;
+		font-size: clamp(21px, 6vw, 27px);
+		font-weight: 900;
+	}
+	.introText {
+		margin: 0;
+		max-width: 340px;
+		font-size: clamp(16px, 4.5vw, 19px);
+		font-weight: 700;
+		line-height: 1.35;
+	}
+	#worldIntro.enter .introNumber, #worldIntro.enter .introName, #worldIntro.enter #introCanvas,
+	#worldIntro.enter .introTitle, #worldIntro.enter .introText, #worldIntro.enter .playButton {
+		animation: introIn 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	}
+	#worldIntro.enter .introName { animation-delay: 0.08s; }
+	#worldIntro.enter #introCanvas { animation-delay: 0.16s; }
+	#worldIntro.enter .introTitle { animation-delay: 0.3s; }
+	#worldIntro.enter .introText { animation-delay: 0.38s; }
+	#worldIntro.enter .playButton { animation-delay: 0.5s; }
+	@keyframes introIn {
+		from { opacity: 0; transform: translateY(18px) scale(0.92); }
+		to { opacity: 1; transform: none; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		#worldIntro.enter * { animation: none !important; }
+	}
 	.tagline {
 		margin: 0;
 		font-size: clamp(17px, 4.8vw, 21px);
@@ -793,6 +849,18 @@
 			<li><b>Grab every star</b> with three shots. Fewer shots, more stars.</li>
 		</ol>
 		<button type="button" class="button playButton" onclick="startGame()">PLAY</button>
+	</div>
+</div>
+
+<div id="worldIntro" class="panel" style="display:none">
+	<div class="sky"></div>
+	<div class="column">
+		<span id="introNumber" class="introNumber"></span>
+		<h2 id="introName" class="introName"></h2>
+		<canvas id="introCanvas" width="600" height="380"></canvas>
+		<p id="introTitle" class="introTitle"></p>
+		<p id="introText" class="introText"></p>
+		<button type="button" class="button playButton" onclick="playWorld()">PLAY</button>
 	</div>
 </div>
 
